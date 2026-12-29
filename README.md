@@ -1,6 +1,6 @@
 # Unitree Support · English portal
 
-Run this app from `support/`. The repository root still runs the original NextChat application. This separate Next.js entry point reuses NextChat's chat cancellation controller and adapts its client-side image handling. Its server handles all knowledge access so the customer bundle never needs administrator credentials or the internal library.
+This branch is reserved for the password-protected, read-only team preview. The app runs from the repository root. Only the team preview uses the separate internal draft snapshot. Keep this branch separate from production and never commit source documents, credentials or private access links. See [the main branch](https://github.com/Msy-yy/Msy-yy-unitree-support/tree/main) for production setup and [the contributor guide](https://github.com/Msy-yy/Msy-yy-unitree-support/blob/main/CONTRIBUTING.md) for changes.
 
 **In preview mode, use fictional data only.** The included procedures describe a simulated mobile app. Never use them to operate or repair hardware. This preview contains no customer documents or live contact destinations.
 
@@ -9,7 +9,6 @@ Run this app from `support/`. The repository root still runs the original NextCh
 Use Node.js 24 and npm. From the repository root run the following commands.
 
 ```sh
-cd support
 npm ci
 cp .env.example .env.local
 ```
@@ -50,10 +49,10 @@ The document importer supports text PDFs, DOCX, Markdown, TXT and pasted text. U
 
 ## Deployment and storage
 
-- **Vercel** · Choose Next.js, set the Root Directory to `support` and Node.js to 24.x. Use the default npm build. Set the two private environment variables above in Preview. Leave `APP_ORIGIN` blank for changing preview URLs. Use a dedicated `DATABASE_URL` pointing at a managed PostgreSQL database for shared persistence. Never put credentials in variables prefixed with `NEXT_PUBLIC_`.
+- **Vercel** · Use Next.js with the repository root and Node.js 24.x. Scope the four team settings below to `team-testing` in Preview. Leave `APP_ORIGIN` blank for changing preview URLs. Never put credentials in variables prefixed with `NEXT_PUBLIC_`.
 - **Temporary Vercel sessions** · Without a database URL, Vercel uses SQLite in the instance's temporary directory. Cold starts or another instance may show fresh sample data. Changes are shared by visitors on the same instance. Do not enter real data or keys. Use PostgreSQL before multi-user review.
 - **Local** · Without a database URL, SQLite is stored under `.data/`, configurable through `SUPPORT_DATA_DIR`.
-- **Docker Compose** · From `support/`, copy `.env.example` to `.env`, set independent values for `ADMIN_PASSWORD`, `SESSION_SECRET` and `POSTGRES_PASSWORD`, then run `docker compose up -d --build`. The app binds to 127.0.0.1 on port 3000 by default. PostgreSQL 17 uses a named volume on a private network. Run `docker compose down` to stop. Keep the volume and back up the database and session secret securely. Set `APP_ORIGIN` to the exact HTTPS origin behind a reverse proxy. Enable `TRUST_PROXY` only if that proxy rewrites X-Real-IP.
+- **Docker Compose** · From the repository root, copy `.env.example` to `.env`, set independent values for `ADMIN_PASSWORD`, `SESSION_SECRET` and `POSTGRES_PASSWORD`, then run `docker compose up -d --build`. The app binds to 127.0.0.1 on port 3000 by default. PostgreSQL 17 uses a named volume on a private network. Run `docker compose down` to stop. Keep the volume and back up the database and session secret securely. Set `APP_ORIGIN` to the exact HTTPS origin behind a reverse proxy. Enable `TRUST_PROXY` only if that proxy rewrites X-Real-IP.
 
 ## Read-only team testing
 
@@ -73,7 +72,7 @@ Send the preview link and team password separately. To end a test, revoke the sh
 
 ## Private review and production
 
-1. Set the production branch to the branch that contains this app, currently `feat/unitree-support-preview`. Set the Vercel project's Root Directory to `support` with the Next.js preset and Node 24. Connect the existing GitHub repository using the Vercel Git integration. A push to the selected production branch should trigger a release. Keep GitHub fork protection enabled and give preview deployments separate data and secrets. Do not point a production project at a branch that lacks this directory.
+1. Keep `main` as the production branch. Build at the repository root with the Next.js preset and Node 24. Keep GitHub fork protection enabled and give the restricted team preview separate data and secrets.
 2. Use an empty dedicated database. Set `SUPPORT_MODE=live`, `DATABASE_URL`, `SESSION_SECRET` and `ADMIN_PASSWORD` in the production environment before deployment. A live Vercel app refuses ephemeral storage. Production starts with product metadata only and excludes the bundled demo IDs from customer results. Keep the mode and database consistent for all deployments. Multiple projects must not share the same database.
 3. From a trusted private machine with Node 24, run `npm ci` inside this directory. Keep source documents and extracted packages outside the checkout. A package contains a `drafts.json` array matching the Entry schema and optionally a `media/` directory of JPEG files named by SHA-256 digest. A step references `/api/support/media/<digest>`. Only internal drafts with explicit products and source text are accepted. Original Drive links and review notes are administrator-only metadata.
 4. Run `npm run import:private -- /absolute/path/to/package --check` to validate before writing. In the shell, supply `SUPPORT_MODE=live` and the target `DATABASE_URL` securely, or an explicit `SUPPORT_DATA_DIR` for local SQLite. Then run `npm run import:private -- /absolute/path/to/package`. The importer skips existing IDs to protect manual edits. It never publishes drafts and does not call external models. This data step is separate from Git builds.
