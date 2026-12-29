@@ -277,8 +277,12 @@ function candidates(text: string, guides: Guide[]) {
   const byTitle = (pattern: RegExp) =>
     guides.filter((g) => pattern.test(normalize(g.title)));
   if (
-    /\b(?:serial number|sn|serial code)\b/.test(text) &&
-    !/\b(?:replace|change|modify|update|invalid|mismatch)\b/.test(text)
+    /\b(?:serial number|sn|s n|serial code|serial (?:label|sticker)|(?:id|identification) (?:sticker|label|plate))\b/.test(
+      text,
+    ) &&
+    !/\b(?:replace|change|modify|update|invalid|mismatch|battery|charger|remote|joint|motor|camera)\b/.test(
+      text,
+    )
   ) {
     const serial = byTitle(/\bserial number\b/);
     const scoped = serial.filter((g) => g.products.length);
@@ -286,7 +290,7 @@ function candidates(text: string, guides: Guide[]) {
   }
   if (
     /\b(?:battery|bms)\b/.test(text) &&
-    /\b(level|percentage|remaining|percent|soc|current)\b/.test(text) &&
+    /\b(level|percentage|remaining|percent|soc)\b/.test(text) &&
     !/\b(?:fault|error|drain|fail|wrong|charge|low|drops)\b/.test(text)
   ) {
     const specific = byTitle(/battery (level|percentage)|remaining battery/);

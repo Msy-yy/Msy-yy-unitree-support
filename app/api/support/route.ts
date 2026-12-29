@@ -26,9 +26,6 @@ import {
 import { body, parse, schema } from "../../../lib/server/validation";
 
 export const runtime = "nodejs";
-// Keep the model-facing handler close to the configured API gateway.
-// The database and the collection routes stay in Singapore.
-export const preferredRegion = "hkg1";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 

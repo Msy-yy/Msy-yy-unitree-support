@@ -126,3 +126,44 @@ test("a numeric SDK error requires both the exact domain and exact number", () =
       undefined,
     );
 });
+test("identification labels lead to serial information, not incidental maintenance text", () => {
+  const serial = {
+    ...g,
+    title: "Where is the G1 series serial number?",
+    keywords: ["serial code"],
+  };
+  const motor = {
+    ...g,
+    id: "sop-g1-10",
+    title: "Maintenance instructions for motor and mainboard replacement",
+    summary: "An identification sticker is present.",
+    keywords: ["motor"],
+  };
+  for (const text of [
+    "where is my robot identification sticker",
+    "ID label",
+    "where is the serial sticker",
+    "find my S/N",
+  ]) {
+    const result = reply({ text, product: "g1" }, products, [motor, serial]);
+    assert.equal(result.guide?.id, serial.id, text);
+  }
+});
+test("short SDK error definitions and remedies stay together, even with chat enabled", async () => {
+  const error = {
+    ...g,
+    title: "Unitree SDK2 runtime error 3104",
+    summary: "The request expired. Check the connection.",
+    keywords: ["SDK2 error 3104"],
+  };
+  const info: string[] = [];
+  const turn = await infer(
+    { text: "SDK2 error 3104", product: "g1" },
+    products,
+    [error],
+    settings,
+    info,
+  );
+  assert.equal(reply(turn, products, [error]).message, error.summary);
+  assert.deepEqual(info, ["Matched the SOP directly."]);
+});

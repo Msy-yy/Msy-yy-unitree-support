@@ -610,6 +610,15 @@
 .sup .from-support > button.primary {
   margin-top: 16px;
 }
+.sup .from-support > button.primary + button.primary {
+  margin-inline-start: 8px;
+}
+.sup .from-support > small {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+}
 .sup .guide-link {
   background: #f6f9ff;
   border: 1px solid #dce7fa;

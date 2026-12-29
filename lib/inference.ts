@@ -34,6 +34,8 @@ async function focusOnQuestion(
     input.action ||
     guide.mode !== "answer" ||
     guide.warning ||
+    // A short error-code article should retain its definition AND remedy.
+    /\b(?:error|fault) (?:code )?\d+\b/i.test(guide.title) ||
     guide.steps.length ||
     !guide.citation ||
     sentences.length < 2 ||
