@@ -166,3 +166,19 @@ test("redacted link placeholders do not become customer instructions", () => {
   assert.equal(g.mode, "answer");
   assert.equal(g.summary, battery.summary);
 });
+
+test("tied candidates are stable across database reloads", () => {
+  const guides = ["Z", "H", "A", "B", "E"].map((tag) => ({
+    ...battery,
+    id: "hc-" + tag,
+    title: "Indicator light " + tag,
+  }));
+  const sop = { ...guides[0], id: "sop-1" };
+  const all = [...guides, sop];
+  const options = (list: Guide[]) =>
+    topicRank("indicator light", list)
+      .slice(0, 4)
+      .map((h) => h.g.id);
+  assert.deepEqual(options(all), ["sop-1", "hc-A", "hc-B", "hc-E"]);
+  assert.deepEqual(options(all), options([...all].reverse()));
+});

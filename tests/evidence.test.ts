@@ -167,3 +167,32 @@ test("short SDK error definitions and remedies stay together, even with chat ena
   assert.equal(reply(turn, products, [error]).message, error.summary);
   assert.deepEqual(info, ["Matched the SOP directly."]);
 });
+
+test("a compact numeric specification retains both the values and the applicability check without calling a provider", async (t) => {
+  const prior = process.env.MODEL_ALLOWED_HOSTS;
+  process.env.MODEL_ALLOWED_HOSTS = "demo.invalid";
+  t.after(() => {
+    if (prior === undefined) delete process.env.MODEL_ALLOWED_HOSTS;
+    else process.env.MODEL_ALLOWED_HOSTS = prior;
+  });
+  const calls = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("The gateway is offline");
+  });
+  const spec = {
+    ...g,
+    summary:
+      "The available modes use 2 or 3 channels. Compare the mode with the label on the camera.",
+  };
+  const turn = { product: "g1", text: "Which camera modes are available?" };
+  const search = await infer(turn, products, [spec], settings);
+  assert.equal(reply(search, products, [spec]).message, spec.summary);
+  assert.equal(calls.mock.callCount(), 0);
+  const info = await infer(
+    { product: "g1", text: "Which camera modes show color?" },
+    products,
+    [g],
+    settings,
+  );
+  assert.equal(calls.mock.callCount(), 1);
+  assert.equal(reply(info, products, [g]).message, g.summary);
+});

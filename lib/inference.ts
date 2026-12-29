@@ -35,6 +35,11 @@ async function focusOnQuestion(
     guide.mode !== "answer" ||
     guide.warning ||
     guide.reference ||
+    // Keep short specifications and their qualifications together. A remote
+    // sentence pick would add delay and could hide the applicable variant.
+    (sentences.length === 2 &&
+      guide.summary.length <= 280 &&
+      /\d/.test(guide.summary)) ||
     // A short error-code article should retain its definition AND remedy.
     /\b(?:error|fault) (?:code )?\d+\b/i.test(guide.title) ||
     guide.steps.length ||

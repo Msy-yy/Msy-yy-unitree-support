@@ -292,7 +292,14 @@ export function topicRank(query: string, pool: Guide[]) {
     .filter((r) => r.matches && r.hit.length)
     .sort(
       (a, b) =>
-        b.score - a.score || b.anchors - a.anchors || b.matches - a.matches,
+        b.score - a.score ||
+        b.anchors - a.anchors ||
+        b.matches - a.matches ||
+        // A database reorder must not change which four options can be
+        // confirmed. Prefer the SOP over an equally relevant help article.
+        Number(a.g.id.startsWith("hc-")) - Number(b.g.id.startsWith("hc-")) ||
+        a.g.title.localeCompare(b.g.title, "en") ||
+        a.g.id.localeCompare(b.g.id, "en"),
     );
 }
 
