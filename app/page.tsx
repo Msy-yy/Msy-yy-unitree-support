@@ -878,7 +878,11 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       const result = await api(
         "turn",
         {
-          text: input,
+          // The label is for the transcript. Match the original symptom and revision, never the button title.
+          text:
+            action === "choose" && choice?.startsWith("topic:")
+              ? "That one"
+              : input,
           action,
           choice,
           context: ctx,

@@ -25,7 +25,7 @@ export function componentAdvice(
     pool.some((g) => g.id === ctx.guideId && g.version === ctx.version);
   const waist = /\b(?:waist|torso|hip|waistline)\b/.test(query);
   const component =
-    /\b(motors?|actuators?|joints?|limit block|stop block|replacement|replace|yaw|click\w*|noise|kit)\b/.test(
+    /\b(motors?|actuators?|joints?|limit block|stop block|yaw stop|replacement|replace|yaw|click\w*|noise|kit)\b/.test(
       query,
     );
   const motor =
@@ -44,7 +44,7 @@ export function componentAdvice(
       /\b(?:location|locate|which|where|map|replace|position)\b/.test(query)) ||
     (follow &&
       (motor ||
-        /\b(?:click\w*|noise|where|limit block|stop block|motor map|replace it|replacement|waist)\b/.test(
+        /\b(?:click\w*|noise|where|limit block|stop block|yaw stop|motor map|replace it|replacement|waist)\b/.test(
           query,
         )))
   ))
@@ -73,7 +73,7 @@ export function componentAdvice(
       ? undefined
       : /\b(?:click\w*|noise)\b/.test(query)
         ? click
-        : /\b(?:limit block|stop block)\b/.test(query)
+        : /\b(?:limit block|stop block|yaw stop)\b/.test(query)
           ? block
           : undefined;
   const options = (choices: [Guide | undefined, string][]) =>

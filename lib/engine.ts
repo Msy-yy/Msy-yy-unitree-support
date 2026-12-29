@@ -1,3 +1,5 @@
+import { decision, explainRow, rowFor } from "./alternatives";
+import { routeTopic } from "./topic-router";
 // Deterministic SOP matcher. The server supplies released public snapshots.
 // A model may extract more search text, but only a matching guide supplies instructions.
 import { componentAdvice } from "./advice";
@@ -83,6 +85,16 @@ function project(g: Guide): Guide {
   };
 }
 
+// The same immutable guide objects are reused during one lookup. Only cache
+// their normalized published title, never a customer's free-form question.
+const titles = new WeakMap<Guide, { source: string; value: string }>();
+function titleKey(g: Guide) {
+  const saved = titles.get(g);
+  if (saved?.source === g.title) return saved.value;
+  const value = normalize(g.title);
+  titles.set(g, { source: g.title, value });
+  return value;
+}
 function parseModels(text: string, products: Product[]) {
   // Match longer aliases first, e.g. "A2 W" before "A2".
   const aliases = products
@@ -118,6 +130,7 @@ function parseModels(text: string, products: Product[]) {
 // Named components are not error codes. An unrelated unknown code in
 // the same sentence still blocks semantic fallback.
 function unknownCode(text: string) {
+  if (/\b0x[0-9a-f]+\b/.test(text)) return true;
   if (/\b(?:code|error|fault|alarm|warning) (?:is )?\d+\b/.test(text))
     return true;
   const stripped = text
@@ -237,7 +250,7 @@ function score(text: string, words: Set<string>, guide: Guide) {
   const unfiltered = normalize(fields(guide).join(" "));
   // Connectivity alone is never a request for a remote firmware session.
   if (
-    /\bota\b/.test(normalize(guide.title)) &&
+    /\bota\b/.test(titleKey(guide)) &&
     !/\b(ota|firmware|upgrade|update)\b/.test(text)
   )
     return 0;
@@ -291,13 +304,19 @@ function issueMatches(text: string, guides: Guide[]) {
     return;
   const titles = guides.map((guide) => ({
     guide,
-    title: normalize(guide.title),
+    title: titleKey(guide),
   }));
   const find = (...terms: RegExp[]) =>
     titles
       .filter(({ title }) => terms.every((term) => term.test(title)))
       .map(({ guide }) => guide);
-  const step = text.match(/\bstep ([123])\b/);
+  // A customer may describe a successful stage before naming the failure.
+  const step =
+    text.match(
+      /\b(?:fail(?:s|ed|ing)?|stuck|stop(?:ped|s)?|hangs?|times? out) (?:on |at |during )?step ([123])\b/,
+    ) ??
+    text.match(/\bstep ([123]) (?:is |has )?(?:fail\w*|stuck|timed out)\b/) ??
+    text.match(/\bstep ([123])\b/);
   if (
     step &&
     /\b(?:wifi|ap|access point|hotspot|public network|connection|connect|setup)\b/.test(
@@ -384,9 +403,7 @@ function issueMatches(text: string, guides: Guide[]) {
       /\b(?:no|missing|unavailable)\b/,
       /\b(?:stream|feed|image)\b/,
     );
-    const cameras = streams.filter((g) =>
-      /\bcamera\b/.test(normalize(g.title)),
-    );
+    const cameras = streams.filter((g) => /\bcamera\b/.test(titleKey(g)));
     if (cameras.length && /\b(?:binocular|head|depth)\b/.test(text))
       return cameras;
     if (streams.length) return streams;
@@ -487,9 +504,7 @@ function issueMatches(text: string, guides: Guide[]) {
         const all = /\b(?:whole|entire|every|all)\b/;
         const whole = all.test(text);
         const single = /\b(?:one|single) (?:\w+ )?motor\b/.test(text);
-        const scale = limb.filter(
-          (g) => all.test(normalize(g.title)) === whole,
-        );
+        const scale = limb.filter((g) => all.test(titleKey(g)) === whole);
         if ((whole || single) && scale.length) return scale;
         return limb;
       }
@@ -504,7 +519,7 @@ function issueMatches(text: string, guides: Guide[]) {
       ).filter(
         (g) =>
           !/\b(?:arm|leg|thigh|debug|command|single|hip|head|waist)\b/.test(
-            normalize(g.title),
+            titleKey(g),
           ),
       );
       if (general.length) return general;
@@ -563,7 +578,7 @@ function candidates(text: string, guides: Guide[]) {
     return guides.filter(
       (g) =>
         g.id.startsWith("hc-") &&
-        phrase(normalize(g.title), "sdk2 runtime error " + sdkError[1]),
+        phrase(titleKey(g), "sdk2 runtime error " + sdkError[1]),
     );
   }
   if (unknownCode(text)) return [];
@@ -571,7 +586,7 @@ function candidates(text: string, guides: Guide[]) {
   if (specificIssue) return specificIssue;
   // Prefer the user's task over incidental mentions in service instructions.
   const byTitle = (pattern: RegExp) =>
-    guides.filter((g) => pattern.test(normalize(g.title)));
+    guides.filter((g) => pattern.test(titleKey(g)));
   if (
     /\b(?:serial number|sn|s n|serial code|serial (?:label|sticker)|(?:id|identification) (?:sticker|label|plate))\b/.test(
       text,
@@ -639,10 +654,7 @@ function candidates(text: string, guides: Guide[]) {
         );
       }),
     );
-    if (
-      onlyWeak &&
-      !ranked.some(({ guide }) => normalize(guide.title) === text)
-    )
+    if (onlyWeak && !ranked.some(({ guide }) => titleKey(guide) === text))
       return [];
   }
 
@@ -710,9 +722,7 @@ function topicChoices(query: string, guides: Guide[]) {
   const theme = themes.find(([q]) => q.test(query));
   if (!theme) return [];
   return guides
-    .filter(
-      (g) => theme[1].test(normalize(g.title)) && !unsafe(normalize(g.title)),
-    )
+    .filter((g) => theme[1].test(titleKey(g)) && !unsafe(titleKey(g)))
     .slice(0, 4)
     .map((g) => ({ label: g.title, value: g.title }));
 }
@@ -763,9 +773,7 @@ function clarifySymptom(query: string, guides: Guide[]) {
     ];
   }
   const choices = guides.filter(
-    (g) =>
-      !unsafe(normalize(g.title)) &&
-      topics.some((t) => t.test(normalize(g.title))),
+    (g) => !unsafe(titleKey(g)) && topics.some((t) => t.test(titleKey(g))),
   );
   if (choices.length) return { prompt, choices };
 }
@@ -798,12 +806,15 @@ export function relatedGuides(
 
 const safety =
   /\b(smok\w*|overheat\w*|very hot|too hot|on fire|burn\w*|sparks?|swoll\w*|swelling|leaking|damage\w*|danger\w*|emergency|injur\w*|disassembl\w*|dismantl\w*|repair\w*|rewir\w*|calibrat\w*|take apart|bypass|disable safety|factory reset|uncontrolled|unexpected (?:movement|motion)|abnormal (?:movement|motion)|wont stop|cannot stop|cant stop|out of control|electric(?:al)? shock|electric(?:al)? leakage|short circuit\w*|running away|(?:mov(?:es|ing)|walk(?:s|ing)|run(?:s|ning)) (?:on its own|by itself)|fell over|has fallen)\b/;
+const immediateRisk =
+  /\b(?:bulg\w*|hiss\w*|puff\w*|venting|energized|energised|with (?:the )?power (?:still )?on|without turning .{0,28} off|without powering (?:it )?off|while .{0,38}(?:is powered|is moving)|exposed contacts?|while powered|bypass (?:the |an )?(?:emergency|safety))\b/;
 function unsafe(text: string) {
   const service =
     /\b(?:warranty|cost|costs|price|request|time|take|long|period|duration|invoice|progress|carrier|shipping|tracking|coverage|charges|service|repair order)\b/.test(
       text,
     );
   return (
+    immediateRisk.test(text) ||
     hazard(text) ||
     safety.test(service ? text.replace(/\brepairs?\b/g, "") : text)
   );
@@ -835,7 +846,7 @@ function observedFault(text: string, product: string, guides: Guide[]) {
       !g.reference,
   );
   const compatible = notices.filter((g) => {
-    const title = normalize(g.title);
+    const title = titleKey(g);
     if (stop)
       return (
         !unknownCode(text) &&
@@ -860,7 +871,7 @@ function observedFault(text: string, product: string, guides: Guide[]) {
   if (compatible.length === 1) return compatible[0];
 }
 const human =
-  /\b(human|agent|real person|talk to a person|technician|representative|customer service|contact|technical support|talk to support|live support|phone number|whatsapp|wechat|tickets?|work orders?|support email|email support)\b/;
+  /\b(human (?:support|agent|help)|real person|talk to a person|customer service|contact (?:unitree|support|a human|a technician|an agent|service)|technical support|talk to support|live support|whatsapp|wechat|(?:submit|open|create|file|raise) (?:a )?ticket|work orders?|support email|email support)\b|^(?:human|agent|helpdesk|tickets?|contact|technician|phone number|representative)$|\b(?:talk|speak|transfer|chat|escalate|want|need|reach|connect me) (?:to |with )?(?:an? )?(?:human|technician|agent|representative)\b/;
 export function requiresHandoff(turn: Turn) {
   const text = normalize(localizeRisk(turn.text));
   return turn.action === "contact" || human.test(text) || unsafe(text);
@@ -933,6 +944,12 @@ function followUp(
       context: { product },
     };
   }
+  if ((action === "help" || action === "next") && decision(guide)) {
+    return explainRow(answer(guide, product, guides), context.step);
+  }
+  if ((action === "help" || action === "next") && codeDirectory(guide)) {
+    return codeAnswer(guide, product, guides, step);
+  }
   if (action === "next" && step + 1 < guide.steps.length) {
     const result = answer(guide, product, guides, step + 1);
     result.message = "Continue with “" + guide.steps[step + 1].title + "”.";
@@ -965,7 +982,10 @@ export function reply(
   const text = normalize(localizeRisk(turn.text || ""));
   const active = products.filter((p) => p.active);
   const published = guides.filter(released);
-  const { ids, remaining } = parseModels(text, products);
+  const { ids, remaining } = parseModels(
+    text.replace(/\ba1 actuators?\b/g, "a1 motor"),
+    products,
+  );
   const selected = turn.product || context.product;
   const model = active.find((p) => p.id === selected);
   const contact = (reason: string, message: string) => {
@@ -1020,12 +1040,244 @@ export function reply(
     (modelResponse ? ids[0] : undefined) ||
     model?.id ||
     ids[0];
+  const motorComparison =
+    !!model &&
+    ["gom80106", "a1motor"].includes(model.id) &&
+    ids.length === 1 &&
+    ids[0] === "a1motor" &&
+    /\bgom\b/.test(text);
+  const accessoryRelease =
+    model?.id === "g1" &&
+    ids.length === 1 &&
+    ids[0] === "r3remote" &&
+    /\b(?:compatibility|firmware|update|release notes)\b/.test(text);
   const conflict =
+    !motorComparison &&
+    !accessoryRelease &&
     !choosingModel &&
     (ids.length > 1 ||
       (model && ids.length && !ids.includes(model.id) && !modelResponse));
+  if (immediateRisk.test(combined))
+    return contact(
+      "Safety concern",
+      "Keep clear. Do not handle, charge or operate the equipment. Contact technical support for a safety assessment.",
+    );
+  if (
+    !risk &&
+    !context.triage &&
+    /\b(?:smartwatch|phone screen|bicycle|motorcycle|dishwasher|car key|selfies?|air conditioner|hotel wifi|accounting (?:application|software)|apartment|household|microwave|washing machine|lawnmower)\b/.test(
+      text,
+    )
+  )
+    return {
+      kind: "clarify",
+      message:
+        "I can help with Unitree products. Which Unitree device and symptom are you asking about?",
+      context: { product: target },
+    };
+  if (
+    !risk &&
+    !context.triage &&
+    /\b(?:0x[0-9a-f]+|(?:code|error|fault|alarm|alert) (?:is )?[a-z]+ ?\d{2,}\w*)\b/.test(
+      remaining,
+    ) &&
+    !published.some(
+      (g) =>
+        applies(g, target) &&
+        g.codes.some(
+          (c) =>
+            phrase(remaining, normalize(c)) ||
+            phrase(remaining, normalize(c).replace(/ /g, "")),
+        ),
+    )
+  )
+    return contact(
+      "No matching guide",
+      "I can’t verify the full code for this model. Check the exact alert and its source. If the code is correct, share the original message with technical support.",
+    );
+  const selecting =
+    turn.action === "choose" && turn.choice?.startsWith("topic:");
+  const selectionQuestion = selecting ? normalize(context.question || "") : "";
+  const scoped = target
+    ? published.filter((g) => applies(g, target))
+    : published.filter((g) => !g.products.length);
+  const ranked = (query: string) =>
+    routeTopic(
+      turn,
+      query,
+      target,
+      scoped,
+      unsafe(query),
+      (g) => respondToQuestion(g, query, target, published, turn),
+      (message, options) => ({
+        kind: "clarify",
+        message,
+        options,
+        context: {
+          product: target,
+          question: query.slice(0, 8000),
+          clarification: Math.min(100, (context.clarification || 0) + 1),
+        },
+      }),
+    );
+  if (
+    turn.action === "choose" &&
+    turn.choice?.startsWith("row:") &&
+    !context.triage &&
+    !risk
+  ) {
+    const g = scoped.find(
+      (g) => g.id === context.guideId && g.version === context.version,
+    );
+    const index = Number(turn.choice.slice(4));
+    if (
+      !g ||
+      conflict ||
+      !decision(g) ||
+      target !== context.product ||
+      !model ||
+      !Number.isInteger(index) ||
+      !g.steps[index] ||
+      turn.choice !== "row:" + index
+    ) {
+      return contact(
+        "Guide changed",
+        "Please reopen the current guide and select a matching symptom.",
+      );
+    }
+    return explainRow(answer(g, target, published), index);
+  }
+  if (selecting && !risk && !context.triage) {
+    if (
+      selectionQuestion &&
+      context.product === target &&
+      !conflict &&
+      (!target || active.some((p) => p.id === target))
+    ) {
+      const selectedTopic = ranked(selectionQuestion);
+      if (selectedTopic) return selectedTopic;
+    }
+    return contact(
+      "Guide changed",
+      "This selection is no longer current. Please ask again to check the latest guidance.",
+    );
+  }
+  if (
+    !turn.action &&
+    context.guideId &&
+    context.triage?.phase === "urgent" &&
+    model?.id === context.product &&
+    !risk &&
+    /^(?:what should i avoid|what should i check|what should i watch out for|what are the risks|what next|what does that mean)$/.test(
+      text,
+    )
+  ) {
+    const notice = scoped.find(
+      (g) =>
+        g.id === context.guideId &&
+        g.version === context.version &&
+        !g.steps.length &&
+        g.reference !== "empty",
+    );
+    if (notice) {
+      const result = contact(
+        "Safety concern",
+        "Keep clear. Do not reproduce the fault. " +
+          (notice.warning || notice.summary),
+      );
+      result.guide = project(notice);
+      result.context.guideId = notice.id;
+      result.context.version = notice.version;
+      return result;
+    }
+  }
+  if (
+    !turn.action &&
+    context.guideId &&
+    !context.triage &&
+    model?.id === context.product &&
+    /^(?:could you explain that in more detail|can you explain (?:this|that)(?: in more detail)?|what should i watch out for|what should i avoid|what do i (?:check|need) first|what should i check|what (?:are the )?precautions|is there anything (?:else )?i should know|what are the risks|can you be more specific|why is that|can you walk me through (?:this|it)|show me (?:the )?(?:steps|details)|what does (?:this|that) mean)$/.test(
+      text,
+    )
+  ) {
+    const g = scoped.find(
+      (g) => g.id === context.guideId && g.version === context.version,
+    );
+    if (!g)
+      return contact(
+        "Guide changed",
+        "This guide changed. Please ask again to check the latest version.",
+      );
+    const step = context.step ?? 0;
+    if (
+      step < 0 ||
+      !Number.isInteger(step) ||
+      step >= Math.max(1, g.steps.length)
+    )
+      return contact("Guide changed", "Please reopen the current guide.");
+    if (decision(g)) {
+      const focused = explainRow(answer(g, target, published), context.step);
+      if (context.step !== undefined)
+        focused.message =
+          g.warning && /risk|avoid|watch|precaution/.test(text)
+            ? g.warning
+            : g.steps[context.step].body;
+      else focused.message = decision(g)!.prompt;
+      return focused;
+    }
+    if (codeDirectory(g)) return codeAnswer(g, target, published, step);
+    const out = answer(g, target, published, step);
+    if (g.steps.length && g.steps.every((s) => s.body === "[link removed]")) {
+      out.kind = "answer";
+      out.focusStep = undefined;
+      out.guide = { ...out.guide!, steps: [], mode: "answer" };
+      out.message = g.summary;
+      return out;
+    }
+    if (g.reference === "empty") {
+      out.kind = "clarify";
+      out.reason = "Missing instructions";
+      out.message =
+        "This page has no technical instructions. What symptom or exact alert do you see? I can check another guide.";
+      out.related = [];
+    } else if (g.steps.length) {
+      const current = g.steps[step];
+      out.message =
+        /risk|watch|precaution/.test(text) && g.warning
+          ? g.warning
+          : current.check || current.body;
+    } else {
+      out.message = explain(g, text);
+    }
+    return out;
+  }
+  if (
+    !turn.action &&
+    !risk &&
+    !context.triage &&
+    !conflict &&
+    model &&
+    model.id === context.product &&
+    context.guideId &&
+    !human.test(text) &&
+    !unknownCode(remaining) &&
+    text.split(" ").length <= 10 &&
+    !/^(?:how|why|what|where|who|which|can|could|is|does)\b/.test(text)
+  ) {
+    const current = scoped.find(
+      (g) => g.id === context.guideId && g.version === context.version,
+    );
+    if (current && decision(current)) {
+      const index = rowFor(current, remaining);
+      if (
+        index !== undefined &&
+        decision(current)?.patterns[index].test(remaining)
+      )
+        return explainRow(answer(current, target, published), index);
+    }
+  }
   const named = published.filter(
-    (g) => normalize(g.title) === text && (!target || applies(g, target)),
+    (g) => titleKey(g) === text && (!target || applies(g, target)),
   );
   if (
     (!turn.action || turn.action === "choose") &&
@@ -1147,7 +1399,7 @@ export function reply(
             g.products.includes(target) &&
             g.mode === "steps" &&
             !g.reference &&
-            /\bmotor locations\b/.test(normalize(g.title)),
+            /\bmotor locations\b/.test(titleKey(g)),
         );
         if (map)
           return {
@@ -1184,7 +1436,7 @@ export function reply(
             g.id.startsWith("sop-") &&
             g.products.includes(target) &&
             g.warning &&
-            normalize(g.title) === combined,
+            titleKey(g) === combined,
         ) ?? observedFault(componentText, target, published);
       if (notice)
         return {
@@ -1200,6 +1452,58 @@ export function reply(
             version: notice.version,
           },
         };
+    }
+  }
+  if (
+    !conflict &&
+    !context.triage &&
+    (!target || active.some((p) => p.id === target)) &&
+    (!selected || model || modelResponse) &&
+    (!turn.action || modelResponse) &&
+    (!context.guideId ||
+      !/^(next|repeat|continue|yes|no|help|solved|resolved|fixed|still|can you explain|done|go on|it worked|that worked|more details|which motor|which part|i dont|i need help|not working|stuck|failed)\b/.test(
+        text,
+      )) &&
+    !named.length &&
+    !human.test(text)
+  ) {
+    const question = modelResponse
+      ? previous
+      : [previous, motorComparison || accessoryRelease ? text : remaining]
+          .filter(Boolean)
+          .join(" ");
+    if (
+      !risk &&
+      /\b(?:microphone|mic)\b/.test(question) &&
+      !scoped.some((g) =>
+        /\b(?:microphone|mic)\b/i.test(g.title + " " + g.summary),
+      )
+    ) {
+      return {
+        kind: "clarify",
+        message:
+          "Is the problem with voice input, audio playback or an app permission? What exact message do you see?",
+        context: { product: target },
+      };
+    }
+    const specific =
+      (/\bstep [123]\b/.test(question) &&
+        /\b(?:wifi|network|setup|ap|connection)\b/.test(question)) ||
+      /\b(?:where is motor|motor id|sn label)\b/.test(question) ||
+      (/\bserial (?:no|number)\b/.test(question) &&
+        !/\b(?:replac\w*|board|warranty|bluetooth|change\w*|type|list\w*|models|index|series)\b/.test(
+          question,
+        )) ||
+      /^(?:how (?:can|do) i |can i )?(?:upload|send|collect|retrieve)? ?(?:app |device |robot )?logs?(?: to support)?$/.test(
+        question,
+      );
+    const broadSymptom =
+      question.split(" ").length <= 6 &&
+      /\b(?:not|wont|doesnt|cant|cannot|stopped)\b/.test(question) &&
+      clarifySymptom(question, scoped);
+    if (!specific && question && !broadSymptom && (target || !ids.length)) {
+      const match = ranked(question);
+      if (match) return match;
     }
   }
   if (risk || turn.action === "contact" || human.test(text))
@@ -1338,12 +1642,10 @@ export function reply(
           g.reference !== "empty" &&
           g.id.startsWith("hc-") &&
           ids.every((id) => g.products.includes(id)) &&
-          !unsafe(normalize(g.title)) &&
+          !unsafe(titleKey(g)) &&
           [...tokens(g.title)].filter((t) => !weak.has(t) && terms.has(t))
             .length >= 2 &&
-          ids.every((id) =>
-            parseModels(normalize(g.title), active).ids.includes(id),
-          ),
+          ids.every((id) => parseModels(titleKey(g), active).ids.includes(id)),
       );
       if (pair.length)
         return ask(
@@ -1396,8 +1698,8 @@ export function reply(
     (g) =>
       (!product || applies(g, product)) &&
       (g.reference !== "empty" ||
-        normalize(g.title) === text ||
-        normalize(g.title) === question),
+        titleKey(g) === text ||
+        titleKey(g) === question),
   );
   const picked =
     action === "choose" && turn.choice?.startsWith("guide:")
@@ -1406,7 +1708,7 @@ export function reply(
   // A complete published title can itself contain numbers or component
   // names. Only prefer an exact match after safety and product checks.
   const exact = eligible.filter((guide) => {
-    const title = normalize(guide.title);
+    const title = titleKey(guide);
     return title === question || (!pending && title === text);
   });
   const matches = picked
@@ -1556,14 +1858,136 @@ export function reply(
       product,
     );
   }
-  const result = answer(matches[0], product, published);
+  return respondToQuestion(matches[0], question, product, published, turn);
+}
+
+// Only extract intact, independent sentences. Keep conditions, units, order
+// and restrictions together. A single sentence cannot support a new detail.
+function explain(g: Guide, question: string) {
+  const caution = /watch|avoid|risk|precaution|first/.test(question);
+  if (caution && g.warning) return g.warning;
+  const sentences = g.summary.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  const ask =
+    "What did you observe, or which part of the guide would you like to check?";
+  if (sentences.length === 1)
+    return g.warning || "The guide has no further detail on this point. " + ask;
+  const key = sentences.filter((t) =>
+    caution
+      ? /\b(?:must|caution|risk|only|never|avoid|do not|don’t|before|unsafe|cannot|not supported)\b/i.test(
+          t,
+        )
+      : /^(?:Check|Look|Confirm|Record|Verify|Compare|Identify|Note|Make sure|Find)\b/i.test(
+          t,
+        ),
+  );
   if (
-    matches[0].mode === "steps" &&
+    key.length &&
+    key.length < sentences.length &&
+    !sentences.some(
+      (t) =>
+        !key.includes(t) &&
+        /\b(?:if|when|unless|first|after|before|instead|only|never|then|must|avoid|warning|caution|not|require\w*)\b/i.test(
+          t,
+        ),
+    ) &&
+    !key.some((t) => /\b(?:it|that|these|this|those|they)\b/i.test(t))
+  )
+    return key.join(" ");
+  if (g.warning) return g.warning;
+  if (caution) {
+    const cautions = sentences.filter((s) =>
+      /\b(?:never|do not|cannot|must not|avoid|not supported|unsafe|not compatible|prohibited)\b/i.test(
+        s,
+      ),
+    );
+    if (
+      cautions.length &&
+      cautions.every(
+        (s) => !/\b(?:then|it|this|they|those|that|instead)\b/i.test(s),
+      )
+    )
+      return cautions.join("\n");
+  }
+  // The prior answer already included the full text. Ask for a discriminating
+  // detail rather than repeating it or inferring a cause from a short summary.
+  if (/\b(?:alarm|fault|warning|error)\b/i.test(g.summary))
+    return "What exact alert did you see, and when did it appear? Please use an existing message or screenshot without repeating the fault.";
+  if (
+    /\b(?:firmware|release|software version|version number)\b/i.test(g.summary)
+  )
+    return "Which software or firmware version is shown on your device? That will help check which guidance applies.";
+  if (
+    /\b(?:pairing|connect|connection|wi-fi|network|bluetooth)\b/i.test(
+      g.summary,
+    )
+  )
+    return "Which connection are you using, and at what point did it fail? Include any message you already saw.";
+  if (/\b(?:light|leds?|indicator)\b/i.test(g.summary))
+    return "What color and pattern did you see on the indicator? Please describe what you already observed.";
+  if (/\b(?:compatible|compatibility|revision|variant)\b/i.test(g.summary))
+    return "Which hardware version or accessory are you comparing? Please use the model information you already have.";
+  if (/\b(?:sdk2?|api|ros2?|code example|example program)\b/i.test(g.summary))
+    return "Which development environment and version are you using, and what result did you get?";
+  return ask;
+}
+
+// Some releases store a lookup table in step rows. A new alert is a
+// separate diagnosis, not the next operation in a procedure.
+function codeDirectory(g: Guide) {
+  return (
+    g.codes.length > 1 &&
+    g.steps.length > 1 &&
+    g.steps.every((s) =>
+      g.codes.some((code) => phrase(normalize(s.title), normalize(code))),
+    )
+  );
+}
+function codeAnswer(
+  g: Guide,
+  product: string | undefined,
+  guides: Guide[],
+  step: number,
+) {
+  const out = answer(g, product, guides, step);
+  out.kind = "answer";
+  out.message = g.steps[step].title + "\n" + g.steps[step].body;
+  return out;
+}
+
+function respondToQuestion(
+  guide: Guide,
+  question: string,
+  product: string | undefined,
+  published: Guide[],
+  turn: Turn & { focus?: { id: string; version: number; indices: number[] } },
+): Reply {
+  if (
+    guide.steps.length &&
+    guide.steps.every((s) => s.body === "[link removed]")
+  )
+    return answer({ ...guide, steps: [], mode: "answer" }, product, published);
+  if (decision(guide))
+    return explainRow(
+      answer(guide, product, published),
+      rowFor(guide, question),
+    );
+  if (codeDirectory(guide)) {
+    const code = guide.codes.find((c) => phrase(question, normalize(c)));
+    const row = code
+      ? guide.steps.findIndex((s) =>
+          phrase(normalize(s.title), normalize(code)),
+        )
+      : -1;
+    if (row >= 0) return codeAnswer(guide, product, published, row);
+  }
+  const result = answer(guide, product, published);
+  if (
+    guide.mode === "steps" &&
     !turn.action &&
-    !matches[0].reference &&
-    matches[0].steps.length > 1
+    !guide.reference &&
+    guide.steps.length > 1
   ) {
-    const parts = matches[0].steps.map((s, i) => ({ i, t: tokens(s.title) }));
+    const parts = guide.steps.map((s, i) => ({ i, t: tokens(s.title) }));
     const words = tokens(question);
     const scores = parts
       .map(({ i, t }) => ({
@@ -1578,17 +2002,18 @@ export function reply(
     ) {
       result.kind = "answer";
       result.focusStep = scores[0].i;
-      result.message = matches[0].steps[scores[0].i].body;
+      result.context.step = scores[0].i;
+      result.message = guide.steps[scores[0].i].body;
     }
   }
   const plan = turn.focus;
   if (
     plan &&
-    plan.id === matches[0].id &&
-    plan.version === matches[0].version &&
+    plan.id === guide.id &&
+    plan.version === guide.version &&
     result.kind === "answer" &&
-    !matches[0].warning &&
-    !matches[0].reference
+    !guide.warning &&
+    !guide.reference
   ) {
     const selected = result.message
       .split(/(?<=[.?!])\s+(?=[A-Z])/)

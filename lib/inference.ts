@@ -235,6 +235,7 @@ export async function infer(
     if (!input.action && !input.context?.triage && !requiresHandoff(input)) {
       const direct = reply(input, products, published);
       if (
+        !input.context?.guideId &&
         direct.kind === "answer" &&
         direct.guide?.citation &&
         !direct.escalated

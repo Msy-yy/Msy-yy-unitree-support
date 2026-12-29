@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../../lib/api";
+import { isHelpUrl } from "../../lib/collection";
 import { reply } from "../../lib/engine";
 import type { Entry, Guide, ModelRole, Reply, Turn } from "../../lib/types";
 import { guidePath, productName, useAdmin } from "./context";
@@ -47,7 +48,11 @@ function simulationGuide(entry: Entry): Guide {
     version,
     title,
     figures: entry.figures,
+    quality: entry.quality,
     reference: entry.reference,
+    ...(id.startsWith("hc-") && isHelpUrl(entry.sourceUrl)
+      ? { citation: entry.sourceUrl }
+      : {}),
     products: [...products],
     summary,
     keywords: [...keywords],
@@ -132,15 +137,21 @@ function TestSession({ mode }: { mode: Mode }) {
   const { state } = useAdmin();
   const local = mode === "local";
   const published = mode === "published";
-  const guides = useMemo(
-    () =>
-      !published
-        ? state.entries
-            .filter((e) => !!e.summary.trim() && e.status !== "withdrawn")
-            .map(simulationGuide)
-        : [],
-    [state.entries, published],
+  const products = useMemo(
+    () => state.products.filter((p) => p.active),
+    [state.products],
   );
+  // Match testCorpus on the server so a private option can be selected locally.
+  const guides = useMemo(() => {
+    if (published) return [];
+    const active = new Set(products.map((p) => p.id));
+    return state.entries.flatMap((entry) => {
+      if (!entry.summary.trim() || entry.status === "withdrawn") return [];
+      const allowed = entry.products.filter((id) => active.has(id));
+      if (entry.products.length && !allowed.length) return [];
+      return [simulationGuide({ ...entry, products: allowed })];
+    });
+  }, [state.entries, products, published]);
   const [product, setProduct] = useState("");
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState<Exchange[]>([]);
@@ -152,6 +163,11 @@ function TestSession({ mode }: { mode: Mode }) {
   useEffect(() => () => request.current?.abort(), []);
 
   const last = history.at(-1)?.response;
+  // The first private question is sanitized by the administrator. From that
+  // point on, the context and even the button labels can contain draft text.
+  // Switching product clears the transcript but must not re-enable sending.
+  const [privateFollowUp, setPrivateFollowUp] = useState(false);
+  const inBrowser = local || privateFollowUp;
   const options = last?.options || [];
   const selectedChoice = options.find(
     (option) => option.value === "product:" + product,
@@ -161,8 +177,8 @@ function TestSession({ mode }: { mode: Mode }) {
   const vision = active("vision");
   const textEnabled =
     active("chat") || (published && (active("embedding") || active("rerank")));
-  const unavailable = !local && !textEnabled && !vision;
-  const needsImage = !local && !textEnabled && !image && !selectedChoice;
+  const unavailable = !inBrowser && !textEnabled && !vision;
+  const needsImage = !inBrowser && !textEnabled && !image && !selectedChoice;
   const busy = sending || preparing;
   const validInput = !!question.trim() || !!image || !!selectedChoice;
   const canSubmit = validInput && !busy && !unavailable && !needsImage;
@@ -182,30 +198,21 @@ function TestSession({ mode }: { mode: Mode }) {
     }
   }
 
-  async function run(
-    input: string,
-    turn: Turn,
-    continuing = false,
-    fromChoice = false,
-  ) {
+  async function run(input: string, turn: Turn) {
     if (busy || unavailable || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setError("");
     setSending(true);
-    if (!continuing) setHistory([]);
     try {
-      // Private clarification options can be verbatim draft titles. Resolve all
-      // such choices locally, including any subsequent model clarification.
-      const result =
-        mode === "local" || (mode === "private" && fromChoice)
-          ? {
-              reply: reply(turn, state.products, guides),
-              diagnostics: local
-                ? []
-                : ["Selection matched in this browser. No provider request."],
-            }
-          : await api("testTurn", { mode, turn }, controller.signal);
+      const result = inBrowser
+        ? {
+            reply: reply(turn, products, guides),
+            diagnostics: local
+              ? []
+              : ["Follow-up matched in this browser. No provider request."],
+          }
+        : await api("testTurn", { mode, turn }, controller.signal);
       if (controller.signal.aborted) return;
       const exchange = {
         input,
@@ -213,7 +220,8 @@ function TestSession({ mode }: { mode: Mode }) {
         diagnostics: result.diagnostics,
         hasImage: !!turn.image,
       };
-      setHistory((previous) => [...(continuing ? previous : []), exchange]);
+      if (mode === "private") setPrivateFollowUp(true);
+      setHistory((previous) => [...previous, exchange]);
       setProduct(result.reply.context.product || "");
       setQuestion("");
       setImage("");
@@ -235,42 +243,29 @@ function TestSession({ mode }: { mode: Mode }) {
       return;
     }
     const text = question.trim();
-    const answering = last?.kind === "clarify" || !!last?.context.triage;
-    void run(
+    void run(text, {
       text,
-      {
-        text,
-        product: product || undefined,
-        context: answering ? last.context : undefined,
-        image: image || undefined,
-      },
-      answering,
-    );
+      product: product || undefined,
+      context: last?.context,
+      image: image || undefined,
+    });
   }
   function choose(label: string, value: string) {
-    const choice =
-      value.startsWith("product:") ||
-      value.startsWith("guide:") ||
-      value.startsWith("case:");
-    void run(
-      label,
-      choice
-        ? {
-            text: value.startsWith("case:") ? label : "",
-            action: "choose",
-            choice: value,
-            context: last?.context,
-          }
-        : { text: value, product: product || undefined },
-      true,
-      true,
-    );
+    void run(label, {
+      text: value.startsWith("topic:") ? "That one" : label,
+      action: "choose",
+      choice: value,
+      product: value.startsWith("product:")
+        ? value.slice(8)
+        : product || undefined,
+      context: last?.context,
+    });
   }
   function changeProduct(value: string) {
     const choice = options.find(
       (option) => option.value === "product:" + value,
     );
-    if (local && choice) {
+    if (inBrowser && choice && !question.trim()) {
       choose(choice.label, choice.value);
       return;
     }
@@ -329,13 +324,11 @@ function TestSession({ mode }: { mode: Mode }) {
                 onChange={(e) => changeProduct(e.target.value)}
               >
                 <option value="">Start with a question</option>
-                {state.products
-                  .filter((p) => p.active)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="ua-field">
@@ -355,7 +348,7 @@ function TestSession({ mode }: { mode: Mode }) {
                 onChange={(e) => setQuestion(e.target.value)}
               />
             </label>
-            {!local &&
+            {!inBrowser &&
               !unavailable &&
               (vision ? (
                 <div className="ua-test-attachment">
@@ -419,25 +412,22 @@ function TestSession({ mode }: { mode: Mode }) {
             >
               {sending
                 ? "Running test…"
-                : local
-                  ? "Run test"
-                  : mode === "private" &&
-                      selectedChoice &&
-                      !question.trim() &&
-                      !image
-                    ? "Confirm model locally"
+                : privateFollowUp
+                  ? "Check follow-up locally"
+                  : local
+                    ? "Run test"
                     : "Send AI test"}
             </Button>
           </form>
           <small>
             {local && (
               <>
-                {guides.length} current revisions available. Withdrawn guides
-                are excluded.{" "}
+                {guides.length} current revisions available for active models.
+                Withdrawn guides are excluded.{" "}
               </>
             )}
             {mode === "private" &&
-              "Only the question is rephrased by Chat when enabled. "}
+              "Only the first question and its optional image can go to providers. Follow-ups stay in this browser. Choose New test to start another AI search. "}
             {published && "Direct matches may skip AI processing. "}
             No customer conversation or issue is created.
           </small>

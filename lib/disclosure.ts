@@ -58,7 +58,11 @@ export function checkRelease(e: Entry) {
 
 export function publicCopy(g: Guide): Guide {
   const referenceOnly =
-    !!g.reference || g.quality === "conflict" || g.quality === "missing";
+    (g.steps.length > 0 &&
+      g.steps.every((s) => maskPublic(s.body).trim() === "[link removed]")) ||
+    !!g.reference ||
+    g.quality === "conflict" ||
+    g.quality === "missing";
   return {
     id: g.id,
     version: g.version,

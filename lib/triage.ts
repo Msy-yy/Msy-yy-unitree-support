@@ -23,11 +23,11 @@ const notices: Record<
   a2w: { motor: "sop-a2-2-5-1" },
 };
 const critical =
-  /\b(smok\w*|fire|flames?|sparks?|burn\w*|swoll\w*|swelling|short circuit\w*|injur\w*|explod\w*|explosion|uncontrolled|emergency|battery (?:is )?leaking|leaking|running away|disable safety|damage\w*|danger\w*|bypass|swollen|out of control|on its own|by itself|(?:unexpected|abnormal) (?:movement|motion)|cannot stop|cant stop|wont stop|will not stop|fell over|has fallen)\b/;
+  /\b(bulg\w*|hiss\w*|puff\w*|venting|ballooning|energized|energised|exposed contacts?|smok\w*|fire|flames?|sparks?|burn\w*|swoll\w*|swelling|short circuit\w*|injur\w*|explod\w*|explosion|uncontrolled|unexpectedly (?:moved|moves|moving|walked|started moving)|mov(?:ed|es|ing) unexpectedly|emergency|battery (?:is )?leaking|leaking|running away|disable safety|damage\w*|danger\w*|bypass|swollen|out of control|on its own|by itself|(?:unexpected|abnormal) (?:movement|motion)|cannot stop|cant stop|wont stop|will not stop|fell over|has fallen)\b/;
 const shock =
   /\b(?:electric(?:al)? (?:shocks?|leak(?:age)?|tingl\w*)|(?:felt|got|possible|getting) (?:a )?shock|shocked|shock when|shock while|tingl\w*|leakage current|electroc\w*|leaking current)\b/;
 const heat =
-  /\b(?:over ?heat\w*|over ?temp\w*|(?:too|very|extremely|getting|running|really|feels?|is) hot|hot (?:motor|joint)|(?:high|excessive) (?:motor |joint )?temp(?:erature)?|temp(?:erature)? (?:is )?(?:abnormal|(?:too )?high))\b/;
+  /\b(?:over ?heat\w*|over ?temp\w*|(?:too|very|extremely|getting|running|really|feels?|is) hot|hot (?:motor|joint)|(?:high|excessive) (?:motor |joint )?(?:chip )?temp(?:erature)?|temp(?:erature)? (?:is )?(?:abnormal|(?:too )?high))\b/;
 const volts =
   /\b(?:voltages?|volts?|multimeter|voltmeter|measure (?:it|with a meter)|meter probes?)\b/;
 export function hazard(text: string) {
@@ -123,12 +123,41 @@ export function triage(
     turn.action === "choose" && turn.choice?.startsWith("case:") && !text
       ? turn.choice.slice(5).toLowerCase()
       : text;
-  if (shock.test(query)) {
-    const g = find("shock");
+  if (
+    shock.test(query) ||
+    /\b(?:stray current|current (?:is )?leak\w*|electrical tingling)\b/.test(
+      query,
+    )
+  ) {
+    const detail = /\b(?:motor|actuator|joint)\b/.test(query)
+      ? "sop-g1-4-1-3-1"
+      : /\b(?:faulty component|assess\w*|inspection|area is known|identifying)\b/.test(
+            query,
+          )
+        ? "sop-g1-4-1-4-1"
+        : /\b(?:arms?|legs?|lower (?:half|body)|limb)\b/.test(query)
+          ? "sop-g1-4-1-2-1"
+          : undefined;
+    const match =
+      product === "g1" && detail
+        ? guides.find(
+            (g) =>
+              g.id === detail &&
+              g.products.includes(product) &&
+              g.warning &&
+              !g.reference,
+          )
+        : undefined;
+    const g = match
+      ? { ...project(match), mode: "answer" as const, steps: [] }
+      : find("shock");
     return respond(
       "shock",
-      g?.summary ||
-        "Keep clear of the robot. Contact technical support immediately for an electrical safety assessment.",
+      g
+        ? (match
+            ? "Keep clear of the robot. Do not try to locate the fault by touch. "
+            : "") + g.summary
+        : "Keep clear of the robot. Contact technical support immediately for an electrical safety assessment.",
       [],
       g,
     );
@@ -142,7 +171,18 @@ export function triage(
       "Keep clear of the robot. Do not try to reproduce the fault or take measurements. Contact technical support for a safety assessment.",
     );
   if (prev?.phase === "shock") {
-    const g = find("shock");
+    const prior = guides.find(
+      (g) =>
+        g.id === turn.context?.guideId &&
+        product === "g1" &&
+        /^sop-g1-4-1-[1-4]-1$/.test(g.id) &&
+        g.products.includes(product) &&
+        g.warning &&
+        !g.reference,
+    );
+    const g = prior
+      ? { ...project(prior), mode: "answer" as const, steps: [] }
+      : find("shock");
     return respond(
       "shock",
       "Keep clear. Contact technical support for an electrical safety assessment before any further checks.",
@@ -160,15 +200,21 @@ export function triage(
   const hand = /\b(dex ?3|finger\w*|hand|thumb)\b/.test(query);
   const hot =
     heat.test(query) ||
-    (/\b(?:hot|heating up|thermal protection)\b/.test(query) &&
+    (/\b(?:hot|heat alarm|heating up|thermal protection)\b/.test(query) &&
       /\b(motor\w*|joints?|winding|mosfet|mos|actuator\w*)\b/.test(query));
   const alarm =
     /\b(?:cell (?:voltage )?(?:imbalance|difference|deviation)|voltage difference between (?:battery )?cells|battery pack voltage anomaly)\b/.test(
       query,
     );
-  const voltage = volts.test(query) || alarm;
+  const cellReport =
+    /\b(?:cell imbalance (?:alarm|warning|alert)|cells (?:are )?too far apart|(?:large|excessive) difference between (?:battery )?(?:cells|cell voltages))\b/.test(
+      query,
+    );
+  const voltage = volts.test(query) || alarm || cellReport;
   if (
-    /\b(?:voltage range|input voltage|rated voltage)\b/.test(query) &&
+    /\b(?:voltage range|input voltage|rated voltage|dc voltages?)\b/.test(
+      query,
+    ) &&
     !prev &&
     !safety &&
     !/\b(?:measure|probe|test|check|meter)\b/.test(query)
@@ -179,7 +225,7 @@ export function triage(
       query,
     );
   const motor =
-    /\b(?:motors?|joints?|actuators?|winding|mosfet|mos|servo|body joint|knee|ankle|elbow|wrist|hip|shoulder|waist)\b/.test(
+    /\b(?:motors?|joints?|actuators?|winding|mosfet|mos|servo|chip|body joint|knee|ankle|elbow|wrist|hip|shoulder|waist)\b/.test(
       query,
     );
   const askingForMeter =
@@ -189,6 +235,23 @@ export function triage(
   const electricContext =
     prev &&
     ["voltage", "meter", "alert", "reading", "cell"].includes(prev.phase);
+  if (
+    !prev &&
+    !hot &&
+    !safety &&
+    voltage &&
+    !askingForMeter &&
+    !unsafeAction &&
+    !/\b(?:measure|test|electric shock|leakage|touch|probe|pinout|contact)\b/.test(
+      query,
+    ) &&
+    (/\b(?:lowstate|charge cycle|rear panel|power options|power supply|charging (?:pad|board)|rated input|supports?|supply power)\b/.test(
+      query,
+    ) ||
+      (/\b(?:head|neck)\b/.test(query) &&
+        /\b(?:dip|low voltage|undervoltage)\b/.test(query)))
+  )
+    return;
   if (unsafeAction && voltage)
     return respond(
       "details",
@@ -256,6 +319,19 @@ export function triage(
         "Voltage clarification",
       );
     if (askingForMeter || prev?.phase === "meter") {
+      const meterGuide = find("meter");
+      if (
+        meterGuide &&
+        !c.hot &&
+        /\b(?:buzzer|beep\w*|continuity|resistance)\b/.test(query)
+      )
+        return respond(
+          "meter",
+          meterGuide.summary,
+          [],
+          meterGuide,
+          "Measurement needs service",
+        );
       if (
         prev?.phase === "meter" ||
         (electricContext &&
@@ -290,15 +366,17 @@ export function triage(
     }
     if (
       alarm ||
+      cellReport ||
       prev?.phase === "alert" ||
       /\b(app alert|app error|voltage (?:error|alert|alarm|warning)|bms error)\b/.test(
         query,
       )
     ) {
       if (
-        /\b(?:excessive (?:battery )?(?:cell voltage difference|voltage difference between (?:battery )?cells)|(?:battery )?cell voltage difference (?:is )?(?:excessive|too (?:large|high))|excessive (?:battery )?cell (?:voltage )?imbalance)\b/.test(
-          query,
-        ) &&
+        (cellReport ||
+          /\b(?:excessive (?:battery )?(?:cell voltage difference|voltage difference between (?:battery )?cells)|(?:battery )?cell voltage difference (?:is )?(?:excessive|too (?:large|high))|excessive (?:battery )?cell (?:voltage )?imbalance)\b/.test(
+            query,
+          )) &&
         !/\b(?:not|no|normal)\b/.test(query)
       ) {
         const g = find("cell");
@@ -422,8 +500,8 @@ export function triage(
       "details",
       g1
         ? finger
-          ? "The hand diagram identifies the affected finger and side. If the original alert is unavailable, leave those details unknown. Do not move the hand to recreate it."
-          : "A body alarm identifies a motor number. A Dex3 alert marks a finger on the hand diagram. Use only an existing alert to tell them apart. If you don’t have one, leave the location unknown."
+          ? "Note which finger the original warning identified. If the original alert is unavailable, leave those details unknown. Do not move the hand to recreate it."
+          : "A body alarm identifies a motor number. A Dex3 alert concerns a finger motor. Use only an existing alert to tell them apart. If you don’t have one, leave the location unknown."
         : "Use any existing alert or screenshot to identify the affected part. Do not repeat the fault.",
       [],
       g,
@@ -434,8 +512,8 @@ export function triage(
       return respond(
         "details",
         startup
-          ? "For a Dex3 winding alert at startup, identify the hand and finger marked in the saved diagram. Note whether the alert appeared before the first grasp and whether the finger was already carrying a load. Leave the hand idle for assessment."
-          : "For a Dex3 winding alert after activity, identify the marked finger and side in the saved diagram. Note what the hand was holding and whether the warning appeared rapidly, even without a load. Leave the hand idle for assessment.",
+          ? "For a Dex3 winding alert at startup, use the existing alert to identify the affected finger. Note whether the alert appeared before the first grasp and whether the finger was already carrying a load. Leave the hand idle for assessment."
+          : "For a Dex3 winding alert after activity, note the finger identified in the original alert. Note what the hand was holding and whether the warning appeared rapidly, even without a load. Leave the hand idle for assessment.",
         [],
         g,
       );
@@ -455,7 +533,7 @@ export function triage(
       const observation = normal
         ? "If that motor’s temperature was confirmed normal at the time of the alarm, the G1 guide lists a possible motor data fault. A cooler reading taken later cannot confirm this."
         : high
-          ? "A high reading is consistent with the alarm. The housing and winding are separate readings. Note the label, value and motor number together."
+          ? "A high reading is consistent with the alarm. Keep any housing and winding labels with their original readings. Note the motor number and time."
           : "Without a confirmed reading for that motor at the time of the alarm, the alert alone cannot distinguish heat from a data fault. Keep the original motor number and warning text if available.";
       return respond(
         "details",
@@ -471,7 +549,7 @@ export function triage(
     return respond(
       "details",
       (startup
-        ? "An alert at startup alone doesn’t identify the cause. In an existing Body Info screenshot, match the motor number to its housing or winding temperature."
+        ? "An alert at startup alone doesn’t identify the cause. In an existing Body Info screenshot, match the motor number to the temperature recorded at that time."
         : "Joint position and excess load can contribute to overheating. Note what the G1 was doing and carrying, then match the motor number to the original Body Info reading.") +
         " What did it show at the time? If you’re unsure, choose “No reading”.",
       ["High reading", "Normal reading", "No reading"],
@@ -498,7 +576,7 @@ export function triage(
       "when",
       g1
         ? finger
-          ? "The Dex3 diagram marks the affected finger on the left or right hand. Use the original warning only. When did the winding alert first appear?"
+          ? "A winding alert identifies a Dex3 finger motor. Note the finger, left or right hand if known, and any load already present. When did the winding alert first appear?"
           : "In the saved alert, note the motor number and whether it says Winding Overheat or MOS Overheat. When did the warning first appear?"
         : "When did the alert first appear? Use only your existing observations and keep the robot out of operation.",
       ["At startup", "After activity", "Not sure"],
@@ -511,7 +589,7 @@ export function triage(
       (name || "robot") +
       " out of operation. " +
       (g1
-        ? "An overheating alarm can indicate high internal temperature even when the casing stays cool. Which part did the original alert identify?"
+        ? "A winding or MOS alert concerns internal motor temperature. Which part did the original alert identify?"
         : find("hand")
           ? "Which part does the original alert identify?"
           : "Which joint was named in the existing alarm?"),
