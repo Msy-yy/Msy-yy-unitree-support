@@ -6,6 +6,14 @@ const config = {
   ...(process.env.CODEX_PREVIEW_HOST
     ? { allowedDevOrigins: [process.env.CODEX_PREVIEW_HOST] }
     : {}),
+  // Optional, server-only emergency release. No source data in Git or public/.
+  outputFileTracingIncludes: {
+    "/api/support": ["./recovery-data/release.json"],
+    "/api/support/media/*": [
+      "./recovery-data/release.json",
+      "./recovery-data/images/*",
+    ],
+  },
   // Keep guide images on the access-controlled route, including after withdrawal.
   images: { unoptimized: true, localPatterns: [] },
   poweredByHeader: false,

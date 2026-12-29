@@ -2,51 +2,37 @@ import { retentionDays } from "./case-store";
 import { randomUUID } from "node:crypto";
 import { reply, relatedGuides } from "../engine";
 import { infer } from "../inference";
-import type { Catalog, Guide, Reply, Turn } from "../types";
+import { serving } from "./serving";
+import { changeIssues, type IssueState } from "./persistence";
+import type { Catalog, Guide, Reply, Turn, Product } from "../types";
 import { SupportError, digest } from "./security";
 import {
-  active,
+  expireIssues,
   isLive,
-  loadWorkspace,
   modelAccess,
   released,
   updateWorkspace,
-  type Workspace,
 } from "./workspace";
 
 export async function catalog(): Promise<Catalog> {
-  const state = await loadWorkspace();
-  const titles = isLive
-    ? released(state)
-        .guides.map((g) => g.title)
-        .filter((t) => t.length <= 58)
-    : [];
-  const prompts = [
-    /upload app logs/i,
-    /upload (?:device|robot) logs/i,
-    /wi-fi setup fails at step 1/i,
-  ]
-    .map((pattern) => titles.find((title) => pattern.test(title)))
-    .filter((title): title is string => !!title);
+  const { value } = await serving("catalog");
   return {
-    products: state.products.filter((p) => p.active),
-    contacts: state.contacts,
-    vision: active(state.settings.vision),
-    aiText: [
-      state.settings.chat,
-      state.settings.embedding,
-      state.settings.rerank,
-    ].some(active),
-    live: isLive,
+    ...value,
     retentionDays: isLive
       ? await retentionDays().catch(() => undefined)
       : undefined,
-    topics: [...new Set([...prompts, ...titles])].slice(0, 3),
   };
 }
 
 export async function getGuide(id: string, product?: string) {
-  const { products, guides } = released(await loadWorkspace());
+  return guideFrom((await serving("search")).value, id, product);
+}
+
+export function guideFrom(
+  { products, guides }: { products: Product[]; guides: Guide[] },
+  id: string,
+  product?: string,
+) {
   const guide = guides.find((g) => g.id === id);
   if (
     !guide ||
@@ -82,7 +68,8 @@ const topics: [RegExp, string][] = [
 ];
 
 function recordIssue(
-  state: Workspace,
+  state: IssueState,
+  products: Product[],
   input: Turn,
   answer: Reply,
   guides: Guide[],
@@ -90,7 +77,7 @@ function recordIssue(
 ) {
   const reason = answer.reason || "No matching guide";
   const guide = guides.find((g) => g.id === answer.context.guideId);
-  const product = state.products.find(
+  const product = products.find(
     (p) => p.active && p.id === answer.context.product,
   )?.id;
   const question = [input.text, input.context?.question].join(" ");
@@ -139,28 +126,44 @@ function recordIssue(
 }
 
 export async function customerTurn(input: Turn, session: string) {
-  const before = await loadWorkspace();
-  const { products, guides } = released(before);
-  const settings = modelAccess(before.settings);
+  const before = await serving("search");
+  const { products, guides } = before.value;
+  const settings = modelAccess(before.settings!);
   if (input.image && !settings.vision.enabled) {
     throw new SupportError(
       "Vision is unavailable. Please describe the image or type the error text.",
     );
   }
   const request = await infer(input, products, guides, settings);
-  // A withdrawal, model change, or product disable during remote inference must
-  // take effect before the next instruction is selected.
-  const after = Object.values(settings).some((item) => item.enabled)
-    ? released(await loadWorkspace())
-    : { products, guides };
-  const result = reply(request, after.products, after.guides);
-  const track = (r: Reply) => r.kind === "contact";
-  if (!track(result)) return result;
+  // Check the published revision again after any potential provider I/O.
+  let after = Object.values(settings).some((item) => item.enabled)
+    ? await serving("search")
+    : before;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { products, guides } = after.value;
+    const result = reply(request, products, guides);
+    if (result.kind !== "contact") return result;
+    if (!after.revision) break;
+    const recorded = await changeIssues(after.revision, (queue) => {
+      expireIssues(queue);
+      recordIssue(queue, products, input, result, guides, session);
+    });
+    if (recorded) return result;
+    after = await serving("search");
+  }
+  // First initialization, SQLite or a racing series of admin edits.
   return updateWorkspace((state) => {
     const current = released(state);
     const rechecked = reply(request, current.products, current.guides);
-    if (track(rechecked))
-      recordIssue(state, input, rechecked, current.guides, session);
+    if (rechecked.kind === "contact")
+      recordIssue(
+        state,
+        current.products,
+        input,
+        rechecked,
+        current.guides,
+        session,
+      );
     return rechecked;
   });
 }

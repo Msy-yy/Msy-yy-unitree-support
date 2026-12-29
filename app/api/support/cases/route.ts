@@ -57,12 +57,9 @@ export async function POST(req: NextRequest) {
       await rate(req, "report", 8, 3600, actor.id);
     }
     if (input.op === "event") await rate(req, "case-event", 100, 60, actor.id);
-    const state = await loadWorkspace();
-    if (!publicWrite && state.revoked[digest(actor.id)])
+    if (!publicWrite && (await loadWorkspace()).revoked[digest(actor.id)])
       throw new SupportError("Please sign in again.", 401);
-    return json(
-      await caseOperation(input, state, publicWrite ? actor.id : undefined),
-    );
+    return json(await caseOperation(input, publicWrite ? actor.id : undefined));
   } catch (error) {
     return fail(error);
   }

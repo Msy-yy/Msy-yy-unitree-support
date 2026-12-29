@@ -92,12 +92,29 @@ export function validateOrigin(req: NextRequest) {
   }
 }
 
+// Emergency service only handles published text and known public media.
+// While Neon is suspended the distributed counters are also unavailable.
+const emergencyWindows = new Map<string, { until: number; count: number }>();
+function localRate(id: string, limit: number, seconds: number) {
+  const now = Date.now();
+  const hit = emergencyWindows.get(id);
+  if (hit && hit.until > now) return ++hit.count <= limit;
+  if (emergencyWindows.size >= 5000) {
+    for (const [key, value] of emergencyWindows)
+      if (value.until <= now) emergencyWindows.delete(key);
+    if (emergencyWindows.size >= 5000) return false;
+  }
+  emergencyWindows.set(id, { until: now + seconds * 1000, count: 1 });
+  return true;
+}
+
 export async function rate(
   req: NextRequest,
   group: string,
   limit: number,
   seconds: number,
   sessionId?: string,
+  emergency = false,
 ) {
   // Only accept forwarding headers from a trusted edge. Local dev uses one bucket.
   const forwarded = process.env.VERCEL
@@ -106,7 +123,8 @@ export async function rate(
       ? req.headers.get("x-real-ip")
       : undefined;
   const scope = sessionId || forwarded?.split(",")[0]?.trim() || "local";
-  const allowed = await withinRate(digest("limit:" + group + ":" + scope), limit, seconds);
+  const key = digest("limit:" + group + ":" + scope);
+  const allowed = emergency ? localRate(key, limit, seconds) : await withinRate(key, limit, seconds);
   if (!allowed)
     throw new SupportError("Too many requests. Please try again shortly.", 429, seconds);
 }

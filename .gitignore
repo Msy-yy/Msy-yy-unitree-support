@@ -17,3 +17,4 @@ sections.json
 figures.json
 private-data/
 *.sqlite*
+recovery-data/

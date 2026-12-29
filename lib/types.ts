@@ -95,6 +95,7 @@ export type AdminState = {
 export type Catalog = {
   retentionDays?: number;
   team?: boolean;
+  readOnly?: boolean;
   products: Product[];
   contacts: Contacts;
   vision: boolean;

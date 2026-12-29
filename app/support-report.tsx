@@ -82,11 +82,13 @@ export function ContactPanel({
   const [preview, setPreview] = useState<string>();
   const summary = preview ?? redactSummary(handoffSummary(draft.fields));
   const available = !!session.length && !catalog.team;
+  const canShare = available && catalog.live && !catalog.readOnly;
   const ready = file?.draft === draft ? file : undefined;
   const pending = available && !ready && !problem;
-  const adapter = ticketAdapter ?? ticketPortal(ticket);
+  const adapter =
+    !catalog.readOnly && ticketAdapter ? ticketAdapter : ticketPortal(ticket);
   const ticketLink = adapter.kind === "portal" ? adapter.href : "";
-  const canCreate = adapter.kind === "internal" && available && catalog.live;
+  const canCreate = adapter.kind === "internal" && canShare;
   const hasChannel = !!(email || ticketLink || canCreate || whatsapp || wechat);
   useEffect(() => {
     const d = dialog.current!;
@@ -131,7 +133,7 @@ export function ContactPanel({
     setDraft(value);
   }
   function confirm(channel: Channel) {
-    setSelected(true);
+    setSelected(canShare);
     onHandoff(channel);
   }
   function draftMail() {
@@ -191,8 +193,7 @@ export function ContactPanel({
       !summary.trim() ||
       saving ||
       saved ||
-      !available ||
-      !catalog.live
+      !canShare
     )
       return;
     setSaving(true);
@@ -210,7 +211,7 @@ export function ContactPanel({
         consent: true,
       });
       setSaved(true);
-      setMessage("Your reviewed summary was saved.");
+      setMessage("");
     } catch {
       setMessage(
         "The summary could not be saved. You can still use the contact channels.",
@@ -303,9 +304,11 @@ export function ContactPanel({
             <p className="report-note">
               Prepared on this device. The PDF includes your edited conversation
               {draft.images.length
-                ? ` and ${draft.images.length} uploaded image${draft.images.length === 1 ? "" : "s"}`
+                ? ` and ${draft.images.length} attached image${draft.images.length === 1 ? "" : "s"}`
                 : ""}
               . Check for personal details before sharing.
+              {catalog.readOnly &&
+                " Online saving is paused. Download the PDF to keep a copy."}
             </p>
             {editing && (
               <div className="report-editor">
@@ -528,7 +531,7 @@ export function ContactPanel({
             </button>
           </section>
         )}
-        {selected && available && catalog.live && !saved && (
+        {selected && canShare && !saved && (
           <details className="report-consent">
             <summary>Optional · Share a redacted summary</summary>
             <p className="report-note">
@@ -578,7 +581,7 @@ export function ContactPanel({
           </details>
         )}
         <div className="report-message" role="status">
-          {message}
+          {message || (canShare && saved && "Your reviewed summary was saved.")}
         </div>
       </div>
     </dialog>

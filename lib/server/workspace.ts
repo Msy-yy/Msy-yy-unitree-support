@@ -9,7 +9,7 @@ import type {
   ModelSetting,
   Settings,
 } from "../types";
-import { mutate, read, storage, teamMode } from "./persistence";
+import { mutate, read, storage, teamMode, type IssueState } from "./persistence";
 import { approvedHosts, prepareSetting, unlockSetting } from "./model-config";
 export { active } from "./model-config";
 
@@ -49,15 +49,20 @@ function initial(): Workspace {
   };
 }
 
-function expire(state: Workspace) {
+export function expireIssues(state: IssueState) {
   const now = Date.now();
-  for (const map of [state.seen, state.revoked]) {
-    for (const [id, expires] of Object.entries(map))
-      if (expires <= now) delete map[id];
-  }
+  for (const [id, expires] of Object.entries(state.seen))
+    if (expires <= now) delete state.seen[id];
   state.issues = state.issues.filter(
     (i) => now - Date.parse(i.updatedAt) < 90 * 86400_000,
   );
+}
+
+function expire(state: Workspace) {
+  expireIssues(state);
+  const now = Date.now();
+  for (const [id, expires] of Object.entries(state.revoked))
+    if (expires <= now) delete state.revoked[id];
   state.audit = state.audit.filter(
     (a) => now - Date.parse(a.at) < 180 * 86400_000,
   );

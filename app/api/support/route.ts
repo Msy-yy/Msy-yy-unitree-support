@@ -10,7 +10,15 @@ import {
   loginState,
   logout,
 } from "../../../lib/server/admin";
-import { catalog, customerTurn, getGuide } from "../../../lib/server/customer";
+import { reply } from "../../../lib/engine";
+import { recoverySnapshot, isQuotaError } from "../../../lib/server/recovery";
+import { catalogView } from "../../../lib/server/serving";
+import {
+  catalog,
+  customerTurn,
+  getGuide,
+  guideFrom,
+} from "../../../lib/server/customer";
 import {
   digest,
   verifyTeamPassword,
@@ -44,7 +52,16 @@ function json(value: unknown, status = 200) {
 export async function POST(req: NextRequest) {
   try {
     validateRequest(req);
-    await rate(req, "requests", 300, 60);
+    // Probe the primary on every request. Once it accepts connections, even
+    // a warm instance immediately uses the authoritative release again.
+    const snapshot = await rate(req, "requests", 300, 60).catch(
+      async (error) => {
+        const backup = !teamMode && recoverySnapshot(error);
+        if (!backup) throw error;
+        await rate(req, "requests", 300, 60, undefined, true);
+        return backup;
+      },
+    );
     const { op, data } = parse(body, await readBody(req, 4_000_000));
     if (teamMode) {
       if (op === "teamLogin") {
@@ -70,6 +87,12 @@ export async function POST(req: NextRequest) {
         return json({ error: "Team sign-in required.", team: true }, 401);
       return json(await teamOperation(req, op, data, user.id));
     }
+    if (snapshot && op !== "catalog" && op !== "guide" && op !== "turn") {
+      throw new SupportError(
+        "The database is temporarily read-only. Admin access and changes are paused. Please try again later.",
+        503,
+      );
+    }
     if (op === "login") {
       await rate(req, "login", 10, 300);
       verifyPassword(parse(schema.login, data).password);
@@ -81,15 +104,33 @@ export async function POST(req: NextRequest) {
       const visitor = session(req, "visitor") || newSession();
       let response: NextResponse;
       if (op === "turn") {
-        await rate(req, "turns", 100, 60);
-        await rate(req, "chat", 35, 60, visitor.id);
+        await rate(req, "turns", 100, 60, undefined, !!snapshot);
+        await rate(req, "chat", 35, 60, visitor.id, !!snapshot);
         const input = parse(schema.turn, data);
+        if (snapshot && input.image)
+          throw new SupportError(
+            "Online image analysis is paused. Refresh to use on-device text recognition.",
+            503,
+          );
         if (input.image) await rate(req, "images", 12, 60);
-        response = json(await customerTurn(input, visitor.id));
+        response = json(
+          snapshot
+            ? reply(input, snapshot.products, snapshot.guides)
+            : await customerTurn(input, visitor.id),
+        );
       } else if (op === "guide") {
         const { id, product } = parse(schema.guide, data);
-        response = json(await getGuide(id, product));
-      } else response = json(await catalog());
+        response = json(
+          snapshot
+            ? guideFrom(snapshot, id, product)
+            : await getGuide(id, product),
+        );
+      } else
+        response = json(
+          snapshot
+            ? { ...catalogView(snapshot, snapshot.contacts), readOnly: true }
+            : await catalog(),
+        );
       setSession(req, response, "visitor", visitor);
       return response;
     }
@@ -115,7 +156,11 @@ export async function POST(req: NextRequest) {
     // Never expose upstream errors, SQL, model credentials or input in logs.
     console.error(
       "[support]",
-      error instanceof Error ? error.name : "Backend error",
+      isQuotaError(error)
+        ? "Database quota exceeded"
+        : error instanceof Error
+          ? error.name
+          : "Backend error",
     );
     return json(
       {

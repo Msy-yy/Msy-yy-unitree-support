@@ -658,7 +658,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   const [caseId, setCaseId] = useState(() => crypto.randomUUID());
   const lastReply = useRef<Reply | undefined>(undefined);
   const completed = useRef(false);
-  const silent = !!catalog.team || !catalog.live;
+  const silent = !!catalog.team || !!catalog.readOnly || !catalog.live;
+  const vision = catalog.vision && !catalog.readOnly;
   useEffect(() => {
     if (silent) return;
     function leave() {
@@ -681,7 +682,9 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   const [ctx, setCtx] = useState<Context>({});
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [picture, setPicture] = useState("");
+  // A screenshot selected for local OCR stays local even if the service recovers.
+  const [picture, setPicture] = useState<{ src: string; online: boolean }>();
+  const canSendPicture = vision && picture?.online;
   const [reading, setReading] = useState(false);
   const [imageNote, setImageNote] = useState("");
   const [notice, setNotice] = useState("");
@@ -736,15 +739,17 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   }, []);
   useEffect(() => {
     let dead = false;
+    let latestRefresh = 0;
     async function refresh() {
+      const request = ++latestRefresh;
       try {
         const data = await api("catalog", {});
-        if (!dead) {
+        if (!dead && request === latestRefresh) {
           setCatalog(data);
           setNotice("");
         }
       } catch {
-        if (!dead)
+        if (!dead && request === latestRefresh)
           setNotice(
             "Unable to load support data. Check your connection and retry.",
           );
@@ -804,7 +809,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   function clearPhoto() {
     readingId.current++;
     setReading(false);
-    setPicture("");
+    setPicture(undefined);
     setImageNote("");
     if (photo.current) photo.current.value = "";
   }
@@ -830,8 +835,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     try {
       const url = await compressImage(file);
       if (readingId.current !== id) return;
-      setPicture(url);
-      if (!catalog?.vision) {
+      setPicture({ src: url, online: vision });
+      if (!vision) {
         const result = await readScreenshot(url).catch(() => "");
         if (readingId.current !== id) return;
         if (result)
@@ -859,8 +864,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   ) {
     if (busy || reading) return;
     const input = value.trim();
-    const image = action ? undefined : picture || undefined;
-    if (!input && !(image && catalog?.vision)) return;
+    const image = action ? undefined : picture;
+    if (!input && !(image && canSendPicture)) return;
     const id = String(++serial.current);
     const controller = new AbortController();
     ChatControllerPool.addController("support", id, controller);
@@ -872,7 +877,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setBusy(true);
     guideId.current++;
     setOpening(false);
-    const message = { text: input, picture: image };
+    const message = { text: input, picture: image?.src };
     setSession((items) => [...items, message]);
     try {
       const result = await api(
@@ -887,7 +892,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           choice,
           context: ctx,
           product: selected,
-          image: catalog?.vision ? image : undefined,
+          image: canSendPicture ? image?.src : undefined,
         },
         controller.signal,
       );
@@ -902,7 +907,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         prior.guide.id !== result.guide.id &&
         !result.caseSummary &&
         !prior.options?.length;
-      const eventId = changed || completed.current ? newCase() : caseId;
+      const eventId =
+        !silent && (changed || completed.current) ? newCase() : caseId;
       const solved =
         result.kind === "solved" &&
         (action === "solved" ||
@@ -916,7 +922,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           input,
         );
       lastReply.current = result;
-      completed.current = solved;
+      completed.current = solved || silent;
       const linked = linkedArticle(result);
       if (!linked || dismissed.current !== linked.guide.id)
         dismissed.current = "";
@@ -995,11 +1001,17 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         {(picture || reading) && (
           <div className="attachment">
             {picture && (
-              <button type="button" onClick={() => zoom(picture)}>
-                <img src={picture} alt="Attached image" />
+              <button type="button" onClick={() => zoom(picture.src)}>
+                <img src={picture.src} alt="Attached image" />
               </button>
             )}
-            <span role="status">{reading ? "Reading image…" : imageNote}</span>
+            <span role="status">
+              {reading
+                ? "Reading image…"
+                : picture?.online && !vision
+                  ? "Reattach the screenshot to read text on this device."
+                  : imageNote}
+            </span>
             <button
               type="button"
               aria-label="Remove image"
@@ -1086,9 +1098,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
               key="go"
               className="submit"
               aria-label="Send question"
-              disabled={
-                reading || (!text.trim() && !(picture && catalog?.vision))
-              }
+              disabled={reading || (!text.trim() && !canSendPicture)}
             >
               <ArrowUp size={23} strokeWidth={2.15} />
             </button>
@@ -1156,6 +1166,15 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         </nav>
       </header>
       {catalog.team && <DraftNotice />}
+      {catalog.readOnly && (
+        <div className="draft-notice" role="status">
+          <BookOpen size={16} />
+          <span>
+            <strong>Read-only mode</strong> · Local search uses a saved copy of
+            the guides. Online report saving is paused.
+          </span>
+        </div>
+      )}
       {!isChat ? (
         <div className="home-stage">
           <div className="hero">
@@ -1196,7 +1215,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                       <div className="from-user" key={i}>
                         <div>
                           {m.picture && (
-                            <img src={m.picture} alt="Uploaded screenshot" />
+                            <img src={m.picture} alt="Attached screenshot" />
                           )}
                           {m.text}
                         </div>
@@ -1459,7 +1478,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       {modal === "privacy" && (
         <Modal title="Privacy and support" onClose={close}>
           {catalog.team && <DraftNotice />}
-          {!catalog.live && !catalog.team && (
+          {!catalog.live && !catalog.team && !catalog.readOnly && (
             <p>
               Use fictional questions and screenshots only. These sample guides
               are for testing the interface, not for operating or repairing
@@ -1471,16 +1490,18 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
             refresh.{" "}
             {catalog.team
               ? "Test questions do not create customer issues. Sign out when you finish."
-              : "We count anonymous outcomes and guide gaps. Support PDFs are prepared on your device. If you select a contact method and agree to save a reviewed summary, we retain that summary for the period shown at confirmation. Images and chat transcripts are excluded from that record."}
+              : catalog.readOnly
+                ? "The support server matches your question against a saved copy of the guides. Analytics and online report saving are paused. You can still prepare a PDF on your device and share it by email or in the ticket portal."
+                : "We count anonymous outcomes and guide gaps. Support PDFs are prepared on your device. If you select a contact method and agree to save a reviewed summary, we retain that summary for the period shown at confirmation. Images and chat transcripts are excluded from that record."}
           </p>
-          {catalog?.aiText && (
+          {catalog.aiText && !catalog.readOnly && (
             <p>
               Approved AI providers may process your question and public guide
               excerpts to find and focus an answer.
             </p>
           )}
           <p>
-            {catalog?.vision
+            {vision
               ? "Image analysis is enabled. Images may be processed by the configured vision provider."
               : "We read screenshot text on your device. Check the extracted text before sending."}{" "}
             Do not include serial numbers, private contact details or real

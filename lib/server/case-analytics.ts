@@ -12,8 +12,7 @@ import {
   track,
 } from "./case-store";
 import type { Fact, Stat } from "./case-store";
-import { released } from "./workspace";
-import type { Workspace } from "./workspace";
+import { serving } from "./serving";
 import { SupportError } from "./security";
 
 const dimension = z.string().trim().min(1).max(160);
@@ -121,11 +120,7 @@ export function aggregate(rows: Stat[]) {
   return { totals, by };
 }
 
-export async function caseOperation(
-  input: CaseInput,
-  state: Workspace,
-  visitor?: string,
-) {
+export async function caseOperation(input: CaseInput, visitor?: string) {
   if (input.op === "event" || input.op === "submitReport") {
     if (!visitor)
       throw new SupportError(
@@ -134,7 +129,8 @@ export async function caseOperation(
       );
     const a = input.data;
     const key = problemKey(visitor, a.id);
-    const { guides, products } = released(state);
+    const { value: state } = await serving("cases");
+    const { guides, products } = state;
     const product = products.find((p) => p.id === a.product);
     const guide = guides.find(
       (g) =>

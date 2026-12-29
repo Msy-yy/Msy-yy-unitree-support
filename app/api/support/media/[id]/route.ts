@@ -10,6 +10,11 @@ import {
   session,
   SupportError,
 } from "../../../../../lib/server/security";
+import {
+  recoveryImage,
+  recoverySnapshot,
+} from "../../../../../lib/server/recovery";
+import { serving } from "../../../../../lib/server/serving";
 import { loadWorkspace, released } from "../../../../../lib/server/workspace";
 
 export const runtime = "nodejs";
@@ -31,20 +36,19 @@ export async function GET(
   const { id } = await params;
   if (!/^[a-f0-9]{64}$/.test(id)) return unavailable();
   try {
-    await rate(req, "illustrations", 360, 60);
-    if (teamMode && !(await teamSession(req))) return unavailable();
-    const records = teamMode
-      ? (await teamCorpus()).guides
-      : await regularMedia(req);
-    if (
-      !records.some(
-        (guide) =>
-          guide.figures?.some((f) => f.image === "/api/support/media/" + id) ||
-          guide.steps.some((step) => step.image === "/api/support/media/" + id),
-      )
-    )
-      return unavailable();
-    const data = await getIllustration(id);
+    const snapshot = await rate(req, "illustrations", 360, 60).catch(
+      async (error) => {
+        const backup = !teamMode && recoverySnapshot(error);
+        if (!backup) throw error;
+        await rate(req, "illustrations", 360, 60, undefined, true);
+        return backup;
+      },
+    );
+    const data = snapshot
+      ? await recoveryImage(id, snapshot)
+      : (await authorized(req, id))
+        ? await getIllustration(id)
+        : null;
     if (!data) return unavailable();
     const type =
       data[0] === 0x89
@@ -63,11 +67,24 @@ export async function GET(
   }
 }
 
-async function regularMedia(req: NextRequest) {
-  const state = await loadWorkspace();
+async function authorized(req: NextRequest, id: string) {
+  const path = "/api/support/media/" + id;
   const admin = session(req, "admin");
-  const allowPrivate = admin && !state.revoked[digest(admin.id)];
-  return allowPrivate
+  if (!teamMode && !admin) return (await serving("media")).value.includes(path);
+  if (teamMode && !(await teamSession(req))) return false;
+  const records = teamMode
+    ? (await teamCorpus()).guides
+    : await regularMedia(admin);
+  return records.some(
+    (guide) =>
+      guide.figures?.some((f) => f.image === path) ||
+      guide.steps.some((step) => step.image === path),
+  );
+}
+
+async function regularMedia(admin: ReturnType<typeof session>) {
+  const state = await loadWorkspace();
+  return admin && !state.revoked[digest(admin.id)]
     ? [...state.entries, ...state.history]
     : released(state).guides;
 }

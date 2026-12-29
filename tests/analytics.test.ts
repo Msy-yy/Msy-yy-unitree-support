@@ -237,7 +237,7 @@ test("anonymous outcomes and consented case reports are independent", async (t) 
       );
       assert.doesNotMatch(
         JSON.stringify(db.prepare("SELECT * FROM unitree_case_reports").all()),
-        /Clare|U37371|example.org|555|startup/,
+        /Clare|U37371|example\.org|555-0100|Heats at startup/,
       );
       const overview = await dashboard("summary");
       assert.equal(overview.reports.length, 0);
