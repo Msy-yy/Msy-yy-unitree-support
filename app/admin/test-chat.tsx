@@ -58,7 +58,12 @@ function simulationGuide(entry: Entry): Guide {
 }
 
 const modes = [
-  { id: "local", title: "Local · drafts", subtitle: "Built-in search only", icon: Laptop },
+  {
+    id: "local",
+    title: "Local · drafts",
+    subtitle: "Built-in search only",
+    icon: Laptop,
+  },
   {
     id: "private",
     title: "AI · private search",
@@ -73,7 +78,12 @@ const modes = [
   },
 ] as const;
 type Mode = (typeof modes)[number]["id"];
-type Exchange = { input: string; response: Reply; diagnostics: string[]; hasImage: boolean };
+type Exchange = {
+  input: string;
+  response: Reply;
+  diagnostics: string[];
+  hasImage: boolean;
+};
 
 export function TestChat() {
   const [mode, setMode] = useState<Mode>("local");
@@ -122,7 +132,11 @@ function TestSession({ mode }: { mode: Mode }) {
   const published = mode === "published";
   const guides = useMemo(
     () =>
-      !published ? state.entries.filter((e) => e.status !== "withdrawn").map(simulationGuide) : [],
+      !published
+        ? state.entries
+            .filter((e) => !!e.summary.trim() && e.status !== "withdrawn")
+            .map(simulationGuide)
+        : [],
     [state.entries, published],
   );
   const [product, setProduct] = useState("");
@@ -137,11 +151,14 @@ function TestSession({ mode }: { mode: Mode }) {
 
   const last = history.at(-1)?.response;
   const options = last?.options || [];
-  const selectedChoice = options.find((option) => option.value === "product:" + product);
+  const selectedChoice = options.find(
+    (option) => option.value === "product:" + product,
+  );
   const active = (role: ModelRole) =>
     state.settings[role]?.enabled && state.settings[role]?.configured !== false;
   const vision = active("vision");
-  const textEnabled = active("chat") || (published && (active("embedding") || active("rerank")));
+  const textEnabled =
+    active("chat") || (published && (active("embedding") || active("rerank")));
   const unavailable = !local && !textEnabled && !vision;
   const needsImage = !local && !textEnabled && !image && !selectedChoice;
   const busy = sending || preparing;
@@ -155,13 +172,20 @@ function TestSession({ mode }: { mode: Mode }) {
       const { compressImage } = await import("../../lib/image");
       setImage(await compressImage(file));
     } catch {
-      setError("Could not read this image. Choose a JPEG, PNG or WebP up to 10 MB.");
+      setError(
+        "Could not read this image. Choose a JPEG, PNG or WebP up to 10 MB.",
+      );
     } finally {
       setPreparing(false);
     }
   }
 
-  async function run(input: string, turn: Turn, continuing = false, fromChoice = false) {
+  async function run(
+    input: string,
+    turn: Turn,
+    continuing = false,
+    fromChoice = false,
+  ) {
     if (busy || unavailable || request.current) return;
     const controller = new AbortController();
     request.current = controller;
@@ -175,7 +199,9 @@ function TestSession({ mode }: { mode: Mode }) {
         mode === "local" || (mode === "private" && fromChoice)
           ? {
               reply: reply(turn, state.products, guides),
-              diagnostics: local ? [] : ["Selection matched in this browser. No provider request."],
+              diagnostics: local
+                ? []
+                : ["Selection matched in this browser. No provider request."],
             }
           : await api("testTurn", { mode, turn }, controller.signal);
       if (controller.signal.aborted) return;
@@ -191,7 +217,9 @@ function TestSession({ mode }: { mode: Mode }) {
       setImage("");
     } catch (err) {
       if (!controller.signal.aborted)
-        setError(err instanceof Error ? err.message : "The test failed. Try again.");
+        setError(
+          err instanceof Error ? err.message : "The test failed. Try again.",
+        );
     } finally {
       request.current = null;
       setSending(false);
@@ -205,7 +233,7 @@ function TestSession({ mode }: { mode: Mode }) {
       return;
     }
     const text = question.trim();
-    const answering = last?.kind === "clarify";
+    const answering = last?.kind === "clarify" || !!last?.context.triage;
     void run(
       text,
       {
@@ -218,18 +246,28 @@ function TestSession({ mode }: { mode: Mode }) {
     );
   }
   function choose(label: string, value: string) {
-    const choice = value.startsWith("product:") || value.startsWith("guide:");
+    const choice =
+      value.startsWith("product:") ||
+      value.startsWith("guide:") ||
+      value.startsWith("case:");
     void run(
       label,
       choice
-        ? { text: "", action: "choose", choice: value, context: last?.context }
+        ? {
+            text: value.startsWith("case:") ? label : "",
+            action: "choose",
+            choice: value,
+            context: last?.context,
+          }
         : { text: value, product: product || undefined },
       true,
       true,
     );
   }
   function changeProduct(value: string) {
-    const choice = options.find((option) => option.value === "product:" + value);
+    const choice = options.find(
+      (option) => option.value === "product:" + value,
+    );
     if (local && choice) {
       choose(choice.label, choice.value);
       return;
@@ -244,13 +282,15 @@ function TestSession({ mode }: { mode: Mode }) {
         <LockKeyhole size={19} />
         <div>
           <strong>
-            {local ? "Private test only" : "Admin test · use sanitized examples only"}
+            {local
+              ? "Private test only"
+              : "Admin test · use sanitized examples only"}
           </strong>
           <p>
             {local
               ? "Matching stays in this browser. No external AI is used. Results may include unverified internal drafts."
               : published
-                ? "Providers may process your question, attached image, and published guide titles or keywords. Only the embedding provider may also receive short published summaries and fault codes."
+                ? "Providers may process your question, attached image, published guide titles, keywords, approved summaries and fault codes. Private sources stay out of this search."
                 : "Providers may process your question and attached image. Your support site searches current revisions, including internal drafts. No guide content goes to the providers."}
             {!local &&
               " Remove personal details, identifiers and confidential information before sending."}{" "}
@@ -305,7 +345,9 @@ function TestSession({ mode }: { mode: Mode }) {
                 maxLength={6000}
                 disabled={busy || unavailable}
                 placeholder={
-                  local ? "Type a question or error code…" : "Enter a sanitized test question…"
+                  local
+                    ? "Type a question or error code…"
+                    : "Enter a sanitized test question…"
                 }
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
@@ -318,7 +360,12 @@ function TestSession({ mode }: { mode: Mode }) {
                   {image ? (
                     <div className="ua-actions">
                       <img src={image} alt="Test attachment preview" />
-                      <Button disabled={busy} icon={X} variant="quiet" onClick={() => setImage("")}>
+                      <Button
+                        disabled={busy}
+                        icon={X}
+                        variant="quiet"
+                        onClick={() => setImage("")}
+                      >
                         Remove image
                       </Button>
                     </div>
@@ -372,16 +419,23 @@ function TestSession({ mode }: { mode: Mode }) {
                 ? "Running test…"
                 : local
                   ? "Run test"
-                  : mode === "private" && selectedChoice && !question.trim() && !image
+                  : mode === "private" &&
+                      selectedChoice &&
+                      !question.trim() &&
+                      !image
                     ? "Confirm model locally"
                     : "Send AI test"}
             </Button>
           </form>
           <small>
             {local && (
-              <>{guides.length} current revisions available. Withdrawn guides are excluded. </>
+              <>
+                {guides.length} current revisions available. Withdrawn guides
+                are excluded.{" "}
+              </>
             )}
-            {mode === "private" && "Only the question is rephrased by Chat when enabled. "}
+            {mode === "private" &&
+              "Only the question is rephrased by Chat when enabled. "}
             {published && "Direct matches may skip AI processing. "}
             No customer conversation or issue is created.
           </small>
@@ -406,7 +460,13 @@ function TestSession({ mode }: { mode: Mode }) {
           ) : !last ? (
             <Empty
               icon={MessagesSquare}
-              title={unavailable ? "Setup required" : error ? "No reply yet" : "Ready to test"}
+              title={
+                unavailable
+                  ? "Setup required"
+                  : error
+                    ? "No reply yet"
+                    : "Ready to test"
+              }
             >
               {unavailable
                 ? "Configure AI settings or use Local · drafts."
@@ -414,38 +474,43 @@ function TestSession({ mode }: { mode: Mode }) {
             </Empty>
           ) : (
             <div className="ua-stack ua-pad" aria-live="polite">
-              {history.map(({ input, response, diagnostics, hasImage }, index) => (
-                <div className="ua-exchange" key={index}>
-                  <p>
-                    {hasImage && (
-                      <span className="ua-test-image-note">
-                        <ImagePlus size={14} />
-                        Test image
-                      </span>
+              {history.map(
+                ({ input, response, diagnostics, hasImage }, index) => (
+                  <div className="ua-exchange" key={index}>
+                    <p>
+                      {hasImage && (
+                        <span className="ua-test-image-note">
+                          <ImagePlus size={14} />
+                          Test image
+                        </span>
+                      )}
+                      {input}
+                    </p>
+                    {!!diagnostics.length && (
+                      <div className="ua-test-diagnostics">
+                        <strong>
+                          <ListChecks size={15} />
+                          Test diagnostics
+                        </strong>
+                        <ul>
+                          {diagnostics.map((item, i) => (
+                            <li key={i}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
-                    {input}
-                  </p>
-                  {!!diagnostics.length && (
-                    <div className="ua-test-diagnostics">
-                      <strong>
-                        <ListChecks size={15} />
-                        Test diagnostics
-                      </strong>
-                      <ul>
-                        {diagnostics.map((item, i) => (
-                          <li key={i}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {(!response.guide || response.message !== response.guide.summary) && (
-                    <div>{response.message}</div>
-                  )}
-                </div>
-              ))}
+                    {(!response.guide ||
+                      response.message !== response.guide.summary) && (
+                      <div>{response.message}</div>
+                    )}
+                  </div>
+                ),
+              )}
               {!!options.length && (
                 <div className="ua-stack">
-                  {published && <small>Choose a reply to send the next test turn.</small>}
+                  {published && (
+                    <small>Choose a reply to send the next test turn.</small>
+                  )}
                   <div className="ua-actions">
                     {options.map((option) => (
                       <Button
@@ -461,7 +526,8 @@ function TestSession({ mode }: { mode: Mode }) {
               )}
               {last.kind === "contact" && (
                 <p className="ua-info">
-                  Simulated handoff{last.reason && " · " + last.reason}. No one was contacted.
+                  Simulated handoff{last.reason && " · " + last.reason}. No one
+                  was contacted.
                 </p>
               )}
               {last.guide && (
@@ -494,7 +560,10 @@ function TestMatch({
   const source = published
     ? undefined
     : state.entries.find(
-        (e) => e.id === guide.id && e.version === guide.version && e.status !== "withdrawn",
+        (e) =>
+          e.id === guide.id &&
+          e.version === guide.version &&
+          e.status !== "withdrawn",
       );
   const preview: Entry = {
     ...guide,
@@ -525,10 +594,13 @@ function TestMatch({
         </div>
         {source && (
           <strong>
-            {source.sourceName || "Unnamed document"} · Section {source.section || "unspecified"}
+            {source.sourceName || "Unnamed document"} · Section{" "}
+            {source.section || "unspecified"}
           </strong>
         )}
-        {product && <small>Matched model · {productName(state, product)}</small>}
+        {product && (
+          <small>Matched model · {productName(state, product)}</small>
+        )}
       </div>
       <Preview entry={preview} />
     </>

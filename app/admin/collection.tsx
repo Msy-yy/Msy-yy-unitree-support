@@ -25,7 +25,8 @@ import {
 import { guidePath, productName, useAdmin } from "./context";
 import { Button, Empty, Header, Notice, SearchBox } from "./ui";
 
-const categoryKey = (section: string, category: string) => JSON.stringify([section, category]);
+const categoryKey = (section: string, category: string) =>
+  JSON.stringify([section, category]);
 const articlePath = (id: string) => "#collection/" + encodeURIComponent(id);
 const normalize = (s: string) =>
   s
@@ -61,7 +62,9 @@ function useCollectionRead<T>(op: "index" | "article", id = "", version = "") {
       return { value: (await response.json()) as T };
     }
     read()
-      .catch(() => ({ error: "Unable to load the help collection. Check your connection." }))
+      .catch(() => ({
+        error: "Unable to load the help collection. Check your connection.",
+      }))
       .then((next) => {
         if (!controller.signal.aborted) setResult(next);
       });
@@ -84,14 +87,21 @@ function Loading({ error, retry }: { error?: string; retry: () => void }) {
 
 export function LinkedArticles({ guideId }: { guideId: string }) {
   const result = useCollectionRead<CollectionIndex>("index", guideId);
-  const items = result.value?.items.filter((item) => item.guideIds.includes(guideId));
+  const items = result.value?.items.filter((item) =>
+    item.guideIds.includes(guideId),
+  );
   return (
     <section className="uc-references" aria-label="Internal help references">
       <div className="ua-spread">
         <strong className="ua-actions">
           <LibraryBig size={15} /> Help collection
         </strong>
-        <a className="ua-link ua-back" href="#collection" target="_blank" rel="noopener noreferrer">
+        <a
+          className="ua-link ua-back"
+          href="#collection"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Browse all <ArrowUpRight size={14} />
         </a>
       </div>
@@ -102,8 +112,9 @@ export function LinkedArticles({ guideId }: { guideId: string }) {
       ) : (
         <>
           <small>
-            {items.length} internal {items.length === 1 ? "reference" : "references"} · Opens in a
-            new tab
+            {items.length} internal{" "}
+            {items.length === 1 ? "reference" : "references"} · Opens in a new
+            tab
           </small>
           <div className="uc-reference-list">
             {items.map((item) => (
@@ -116,7 +127,9 @@ export function LinkedArticles({ guideId }: { guideId: string }) {
               >
                 <span>
                   <span lang="zh-CN">{item.title}</span>
-                  {item.sourceEmpty && <span className="ua-badge ua-amber">No source body</span>}
+                  {item.sourceEmpty && (
+                    <span className="ua-badge ua-amber">No source body</span>
+                  )}
                   {item.summary && item.summary !== item.title && (
                     <small className="uc-summary">{item.summary}</small>
                   )}
@@ -132,7 +145,11 @@ export function LinkedArticles({ guideId }: { guideId: string }) {
 }
 
 // Source material is untrusted. Render text nodes only, never source HTML.
-function ReferenceBlock({ block }: { block: CollectionArticle["blocks"][number] }) {
+function ReferenceBlock({
+  block,
+}: {
+  block: CollectionArticle["blocks"][number];
+}) {
   const { type, text } = block;
   if (type === "heading") return <h3>{text}</h3>;
   if (type === "table" || type === "code")
@@ -182,13 +199,21 @@ function ReferenceBlock({ block }: { block: CollectionArticle["blocks"][number] 
 
 function Article({ item, version }: { item: CollectionItem; version: string }) {
   const { state } = useAdmin();
-  const result = useCollectionRead<CollectionArticle>("article", item.id, version);
+  const result = useCollectionRead<CollectionArticle>(
+    "article",
+    item.id,
+    version,
+  );
   const article = result.value;
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
   }, [item.id]);
   const original = externalUrl(item.url);
+  const reviewed =
+    state.helpReview?.version === version
+      ? state.helpReview.rows[item.id]
+      : undefined;
   return (
     <div className="uc-reader">
       <article className="ua-panel">
@@ -202,11 +227,26 @@ function Article({ item, version }: { item: CollectionItem; version: string }) {
               Internal only
             </span>
           </div>
-          {item.sourceEmpty && <span className="ua-badge ua-amber">No source body</span>}
+          {item.sourceEmpty && (
+            <span className="ua-badge ua-amber">No source body</span>
+          )}
           <h1 ref={title} tabIndex={-1} lang="zh-CN">
             {item.title}
           </h1>
           {item.summary && item.summary !== item.title && <p>{item.summary}</p>}
+          {reviewed && (
+            <aside className="ua-source-checks">
+              <strong>
+                Import review ·{" "}
+                {reviewed.decision === "hold"
+                  ? "Held for review"
+                  : reviewed.decision === "reference"
+                    ? "Source link"
+                    : "Approved excerpt"}
+              </strong>
+              <div lang="zh-CN">{reviewed.reason}</div>
+            </aside>
+          )}
           <div className="ua-actions">
             {item.productIds.map((id) => (
               <span key={id} className="ua-badge ua-blue">
@@ -214,13 +254,14 @@ function Article({ item, version }: { item: CollectionItem; version: string }) {
               </span>
             ))}
             <small>
-              {item.mediaCount} media {item.mediaCount === 1 ? "file" : "files"} · {item.linkCount}{" "}
-              {item.linkCount === 1 ? "link" : "links"}
+              {item.mediaCount} media {item.mediaCount === 1 ? "file" : "files"}{" "}
+              · {item.linkCount} {item.linkCount === 1 ? "link" : "links"}
             </small>
           </div>
           <div className="ua-spread">
             <small>
-              {item.updated && "Updated " + item.updated.replace(/^更新时间[：:]\s*/, "")}
+              {item.updated &&
+                "Updated " + item.updated.replace(/^更新时间[：:]\s*/, "")}
             </small>
             {original && (
               <a
@@ -251,9 +292,14 @@ function Article({ item, version }: { item: CollectionItem; version: string }) {
               )}
               <div lang="zh-CN" className="uc-prose">
                 {article.blocks.length ? (
-                  article.blocks.map((block, i) => <ReferenceBlock key={i} block={block} />)
+                  article.blocks.map((block, i) => (
+                    <ReferenceBlock key={i} block={block} />
+                  ))
                 ) : (
-                  <p>{article.text || "Refer to the original article for additional material."}</p>
+                  <p>
+                    {article.text ||
+                      "Refer to the original article for additional material."}
+                  </p>
                 )}
               </div>
             </>
@@ -286,11 +332,14 @@ function Article({ item, version }: { item: CollectionItem; version: string }) {
           ) : (
             <div>
               <span className="ua-badge ua-amber">No linked guide</span>
-              <p className="ua-muted">Review this topic before creating a guide.</p>
+              <p className="ua-muted">
+                Review this topic before creating a guide.
+              </p>
             </div>
           )}
           <small>
-            These articles are internal references. They do not change published answers.
+            The original stays internal. Only approved guide revisions can
+            appear in customer answers.
           </small>
         </div>
       </aside>
@@ -298,14 +347,24 @@ function Article({ item, version }: { item: CollectionItem; version: string }) {
   );
 }
 
-const emptyFilters = { section: "", category: "", product: "", query: "", link: "", page: 0 };
+const emptyFilters = {
+  section: "",
+  category: "",
+  product: "",
+  query: "",
+  link: "",
+  page: 0,
+};
 
 export function Collection({ detail }: { detail: string }) {
   const { state } = useAdmin();
   const result = useCollectionRead<CollectionIndex>("index");
   const [filters, setFilters] = useState(emptyFilters);
   const index = result.value;
-  const items = useMemo(() => [...(index?.items || [])].sort((a, b) => a.order - b.order), [index]);
+  const items = useMemo(
+    () => [...(index?.items || [])].sort((a, b) => a.order - b.order),
+    [index],
+  );
   const searchTerms = useMemo(() => {
     const guides = new Map(state.entries.map((e) => [e.id, e.title]));
     return new Map(
@@ -352,7 +411,11 @@ export function Collection({ detail }: { detail: string }) {
   const sections = [...new Set(items.map((item) => item.section))];
   const categoryGroups = (section ? [section] : sections).map((name) => ({
     name,
-    categories: [...new Set(items.filter((m) => m.section === name).map((m) => m.category))],
+    categories: [
+      ...new Set(
+        items.filter((m) => m.section === name).map((m) => m.category),
+      ),
+    ],
   }));
   const products = [...new Set(items.flatMap((m) => m.productIds))];
   const terms = query.split(/\s+/).map(normalize).filter(Boolean);
@@ -362,11 +425,19 @@ export function Collection({ detail }: { detail: string }) {
       (!category || categoryKey(item.section, item.category) === category) &&
       (!product || item.productIds.includes(product)) &&
       (!link ||
-        (link === "empty" ? item.sourceEmpty : (link === "linked") === !!item.guideIds.length)) &&
+        (link === "held"
+          ? !item.sourceEmpty &&
+            state.helpReview?.rows[item.id]?.decision === "hold"
+          : link === "empty"
+            ? item.sourceEmpty
+            : (link === "linked") === !!item.guideIds.length)) &&
       terms.every((term) => searchTerms.get(item.id)?.includes(term)),
   );
   const activeIndex = matches.findIndex((m) => m.id === detail);
-  const page = Math.min(filters.page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
+  const page = Math.min(
+    filters.page,
+    Math.max(0, Math.ceil(matches.length / pageSize) - 1),
+  );
   const first = page * pageSize;
   if (detail) {
     const selected = items.find((m) => m.id === detail);
@@ -389,10 +460,18 @@ export function Collection({ detail }: { detail: string }) {
                       className="ua-btn"
                       key={pos}
                       href={articlePath(matches[pos].id)}
-                      aria-label={pos < activeIndex ? "Previous article" : "Next article"}
-                      onClick={() => change({ page: Math.floor(pos / pageSize) })}
+                      aria-label={
+                        pos < activeIndex ? "Previous article" : "Next article"
+                      }
+                      onClick={() =>
+                        change({ page: Math.floor(pos / pageSize) })
+                      }
                     >
-                      {pos < activeIndex ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                      {pos < activeIndex ? (
+                        <ChevronLeft size={16} />
+                      ) : (
+                        <ChevronRight size={16} />
+                      )}
                     </a>
                   ),
               )}
@@ -429,7 +508,11 @@ export function Collection({ detail }: { detail: string }) {
                 onClick={() => change({ section: name, category: "" })}
               >
                 {label(name) || "All sections"}{" "}
-                <span>{name ? items.filter((m) => m.section === name).length : items.length}</span>
+                <span>
+                  {name
+                    ? items.filter((m) => m.section === name).length
+                    : items.length}
+                </span>
               </button>
             ))}
           </div>
@@ -449,7 +532,9 @@ export function Collection({ detail }: { detail: string }) {
                 <optgroup key={name} label={label(name)}>
                   {categories.map((category) => (
                     <option key={category} value={categoryKey(name, category)}>
-                      {section ? label(category) : label(name) + " / " + label(category)}
+                      {section
+                        ? label(category)
+                        : label(name) + " / " + label(category)}
                     </option>
                   ))}
                 </optgroup>
@@ -475,8 +560,12 @@ export function Collection({ detail }: { detail: string }) {
               <option value="">All articles</option>
               <option value="linked">Linked to guides</option>
               <option value="unlinked">No linked guide</option>
+              {state.helpReview?.version === index.version && (
+                <option value="held">Held for review</option>
+              )}
               <option value="empty">
-                No source body ({items.filter((item) => item.sourceEmpty).length})
+                No source body (
+                {items.filter((item) => item.sourceEmpty).length})
               </option>
             </select>
           </div>
@@ -484,11 +573,16 @@ export function Collection({ detail }: { detail: string }) {
         <div className="ua-spread uc-matches">
           <small role="status">
             {matches.length} of {items.length} articles ·{" "}
-            {matches.filter((m) => !m.guideIds.length).length} without a linked guide ·{" "}
-            {matches.filter((m) => m.sourceEmpty).length} without a source body
+            {matches.filter((m) => !m.guideIds.length).length} without a linked
+            guide · {matches.filter((m) => m.sourceEmpty).length} without a
+            source body
           </small>
           {(section || category || product || query || link) && (
-            <Button variant="quiet" icon={X} onClick={() => setFilters(emptyFilters)}>
+            <Button
+              variant="quiet"
+              icon={X}
+              onClick={() => setFilters(emptyFilters)}
+            >
               Clear filters
             </Button>
           )}
@@ -505,15 +599,27 @@ export function Collection({ detail }: { detail: string }) {
                 {label(item.section)} / {label(item.category)}
               </small>
               <strong lang="zh-CN">{item.title}</strong>
-              {item.sourceEmpty && <span className="ua-badge ua-amber">No source body</span>}
+              {item.sourceEmpty && (
+                <span className="ua-badge ua-amber">No source body</span>
+              )}
+              {!item.sourceEmpty &&
+                state.helpReview?.rows[item.id]?.decision === "hold" && (
+                  <span className="ua-badge ua-amber">Held for review</span>
+                )}
               {item.summary && item.summary !== item.title && (
                 <small className="uc-summary">{item.summary}</small>
               )}
             </div>
-            <span className={"ua-badge " + (item.guideIds.length ? "ua-blue" : "ua-amber")}>
+            <span
+              className={
+                "ua-badge " + (item.guideIds.length ? "ua-blue" : "ua-amber")
+              }
+            >
               {item.guideIds.length
                 ? item.guideIds.length +
-                  (item.guideIds.length === 1 ? " linked guide" : " linked guides")
+                  (item.guideIds.length === 1
+                    ? " linked guide"
+                    : " linked guides")
                 : "No linked guide"}
             </span>
             <ChevronRight size={17} />

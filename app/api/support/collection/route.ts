@@ -5,7 +5,8 @@ import {
   collectionError,
   streamCollection,
 } from "../../../../lib/server/collection-http";
-import { readBody } from "../../../../lib/server/security";
+import { releaseReviewed } from "../../../../lib/server/help-review";
+import { readBody, session } from "../../../../lib/server/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,14 @@ export async function POST(req: NextRequest) {
   try {
     const state = await authorizeCollection(req, "request");
     const input = await readBody(req, 4_000_000);
-    const result = await collectionOperation(input, state);
+    const result =
+      input &&
+      typeof input === "object" &&
+      "op" in input &&
+      input.op === "releaseReviewed" &&
+      "data" in input
+        ? await releaseReviewed(input.data, session(req, "admin")!.id)
+        : await collectionOperation(input, state);
     return streamCollection(JSON.stringify(result), {
       "Content-Type": "application/json; charset=utf-8",
     });

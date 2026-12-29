@@ -1,7 +1,15 @@
 import { teamMode, teamRevoked } from "../../../lib/server/persistence";
-import { teamCatalog, teamOperation, teamSession } from "../../../lib/server/team";
+import {
+  teamCatalog,
+  teamOperation,
+  teamSession,
+} from "../../../lib/server/team";
 import { NextRequest, NextResponse } from "next/server";
-import { administrativeOperation, loginState, logout } from "../../../lib/server/admin";
+import {
+  administrativeOperation,
+  loginState,
+  logout,
+} from "../../../lib/server/admin";
 import { catalog, customerTurn, getGuide } from "../../../lib/server/customer";
 import {
   digest,
@@ -18,6 +26,9 @@ import {
 import { body, parse, schema } from "../../../lib/server/validation";
 
 export const runtime = "nodejs";
+// Keep the model-facing handler close to the configured API gateway.
+// The database and the collection routes stay in Singapore.
+export const preferredRegion = "hkg1";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -48,13 +59,18 @@ export async function POST(req: NextRequest) {
       }
       if (op === "teamLogout") {
         const user = session(req, "team");
-        if (user) await teamRevoked(digest("team:" + user.id), user.born + 8 * 3600_000);
+        if (user)
+          await teamRevoked(
+            digest("team:" + user.id),
+            user.born + 8 * 3600_000,
+          );
         const response = json({ ok: true });
         setSession(req, response, "team");
         return response;
       }
       const user = await teamSession(req);
-      if (!user) return json({ error: "Team sign-in required.", team: true }, 401);
+      if (!user)
+        return json({ error: "Team sign-in required.", team: true }, 401);
       return json(await teamOperation(req, op, data, user.id));
     }
     if (op === "login") {
@@ -88,8 +104,10 @@ export async function POST(req: NextRequest) {
       setSession(req, response, "admin");
       return response;
     }
-    if (!admin) throw new SupportError("Please sign in to manage the workspace.", 401);
-    if (op === "testModel" || op === "testTurn") await rate(req, "admin-ai", 30, 60, admin.id);
+    if (!admin)
+      throw new SupportError("Please sign in to manage the workspace.", 401);
+    if (op === "testModel" || op === "testTurn")
+      await rate(req, "admin-ai", 30, 60, admin.id);
     return json(await administrativeOperation(op, data, admin.id));
   } catch (error) {
     if (error instanceof SupportError) {
@@ -98,10 +116,14 @@ export async function POST(req: NextRequest) {
       return response;
     }
     // Never expose upstream errors, SQL, model credentials or input in logs.
-    console.error("[support]", error instanceof Error ? error.name : "Backend error");
+    console.error(
+      "[support]",
+      error instanceof Error ? error.name : "Backend error",
+    );
     return json(
       {
-        error: "The support service is temporarily unavailable. Please try again.",
+        error:
+          "The support service is temporarily unavailable. Please try again.",
       },
       503,
     );

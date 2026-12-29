@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import {
   ArrowUp,
   ArrowUpRight,
@@ -34,7 +41,14 @@ import {
 } from "lucide-react";
 import { api, TEAM_SIGN_IN_REQUIRED } from "../lib/api";
 import { ChatControllerPool } from "../lib/controller";
-import type { Catalog, Context, Guide, Product, Reply, Turn } from "../lib/types";
+import type {
+  Catalog,
+  Context,
+  Guide,
+  Product,
+  Reply,
+  Turn,
+} from "../lib/types";
 import { compressImage, readScreenshot } from "../lib/image";
 import "./support.css";
 
@@ -109,7 +123,10 @@ function ProductPicker({
 }) {
   const [search, setSearch] = useState("");
   const list = products.filter((p) =>
-    [p.series, p.name, ...p.aliases].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
+    [p.series, p.name, ...p.aliases]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   );
   return (
     <Modal title="Select model" onClose={close}>
@@ -130,15 +147,25 @@ function ProductPicker({
               {list
                 .filter((p) => p.series === series)
                 .map((p) => (
-                  <button key={p.id} onClick={() => select(p.id)} aria-pressed={p.id === current}>
+                  <button
+                    key={p.id}
+                    onClick={() => select(p.id)}
+                    aria-pressed={p.id === current}
+                  >
                     {p.name}
-                    {p.id === current ? <Check size={17} /> : <ChevronRight size={16} />}
+                    {p.id === current ? (
+                      <Check size={17} />
+                    ) : (
+                      <ChevronRight size={16} />
+                    )}
                   </button>
                 ))}
             </div>
           </section>
         ))}
-        {!list.length && <p>No matching models. You can still describe your issue.</p>}
+        {!list.length && (
+          <p>No matching models. You can still describe your issue.</p>
+        )}
       </div>
       <button className="text-link" onClick={() => select()}>
         {current ? "Clear model selection" : "Continue without a model"}
@@ -147,7 +174,15 @@ function ProductPicker({
   );
 }
 
-function ContactPanel({ catalog, close }: { catalog?: Catalog; close: () => void }) {
+function ContactPanel({
+  catalog,
+  close,
+  summary,
+}: {
+  catalog?: Catalog;
+  close: () => void;
+  summary?: string;
+}) {
   const { email, whatsapp, wechat, ticket } = catalog?.contacts ?? {};
   const [copied, setCopied] = useState(false);
   const channels = [
@@ -173,6 +208,16 @@ function ContactPanel({ catalog, close }: { catalog?: Catalog; close: () => void
           ? "Choose an available channel. Nothing is sent automatically."
           : "Contact channels are not connected yet."}
       </p>
+      {summary && (
+        <div className="step-card">
+          <b>Support summary</b>
+          <p>{summary}</p>
+          <small>
+            Include any existing alert text or screenshot when contacting
+            support.
+          </small>
+        </div>
+      )}
       <div className="contact-list">
         {channels.map(({ label, value, href, icon: Icon }) => {
           const row = (
@@ -194,7 +239,12 @@ function ContactPanel({ catalog, close }: { catalog?: Catalog; close: () => void
             );
           if (href)
             return (
-              <a key={label} href={href} rel="noopener noreferrer" target="_blank">
+              <a
+                key={label}
+                href={href}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
                 {row}
                 <ArrowUpRight size={18} />
               </a>
@@ -231,7 +281,8 @@ function DraftNotice() {
     <div className="draft-notice">
       <CircleAlert size={16} />
       <span>
-        <strong>Internal drafts</strong> · For review only. Do not operate hardware.
+        <strong>Internal drafts</strong> · For review only. Do not operate
+        hardware.
       </span>
     </div>
   );
@@ -284,6 +335,16 @@ function GuidePanel({
         <span>Version {g.version}</span>
       </div>
       <p>{g.summary}</p>
+      {g.citation && (
+        <a
+          className="text-link"
+          href={g.citation}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open Unitree Help Center article ↗
+        </a>
+      )}
       <Warning text={g.warning} />
       <ol>
         {g.steps.map((s, i) => (
@@ -340,7 +401,13 @@ function TeamSignIn({ enter }: { enter: (catalog: Catalog) => void }) {
     setBusy(true);
     setError("");
     try {
-      enter(await api("teamLogin", { password: field.current.value }, AbortSignal.timeout(30000)));
+      enter(
+        await api(
+          "teamLogin",
+          { password: field.current.value },
+          AbortSignal.timeout(30000),
+        ),
+      );
     } catch (err) {
       setBusy(false);
       setError(
@@ -359,7 +426,9 @@ function TeamSignIn({ enter }: { enter: (catalog: Catalog) => void }) {
         <span>Support</span>
       </div>
       <h1>Team sign-in</h1>
-      <p>Use your team password to test support chat and review draft guides.</p>
+      <p>
+        Use your team password to test support chat and review draft guides.
+      </p>
       <label htmlFor="team-password">Team password</label>
       <input
         id="team-password"
@@ -392,7 +461,8 @@ function TeamSignIn({ enter }: { enter: (catalog: Catalog) => void }) {
   );
 }
 
-type Screen = Catalog | "checking" | "locked" | "offline" | "signingOut" | "retrySignOut";
+type Screen =
+  Catalog | "checking" | "locked" | "offline" | "signingOut" | "retrySignOut";
 
 export default function Support() {
   const [screen, setScreen] = useState<Screen>("checking");
@@ -418,10 +488,14 @@ export default function Support() {
     let active = true;
     api("catalog", {}, controller.signal)
       .then((data) => {
-        if (active) setScreen((current) => (current === "checking" ? data : current));
+        if (active)
+          setScreen((current) => (current === "checking" ? data : current));
       })
       .catch(() => {
-        if (active) setScreen((current) => (current === "checking" ? "offline" : current));
+        if (active)
+          setScreen((current) =>
+            current === "checking" ? "offline" : current,
+          );
       });
     return () => {
       active = false;
@@ -438,11 +512,14 @@ export default function Support() {
       channel.current?.postMessage("signed-out");
       setScreen("locked");
     } catch {
-      setScreen((current) => (current === "signingOut" ? "retrySignOut" : current));
+      setScreen((current) =>
+        current === "signingOut" ? "retrySignOut" : current,
+      );
     }
   }
 
-  if (typeof screen !== "string") return <Chat initial={screen} signOut={signOut} />;
+  if (typeof screen !== "string")
+    return <Chat initial={screen} signOut={signOut} />;
   const retryLogout = screen === "retrySignOut";
   return (
     <main className="sup start support-access">
@@ -455,7 +532,10 @@ export default function Support() {
               ? "Chat cleared. Reconnect to finish signing out before leaving this device."
               : "Unable to load support. Check your connection and try again."}
           </p>
-          <button className="primary" onClick={retryLogout ? signOut : () => setScreen("checking")}>
+          <button
+            className="primary"
+            onClick={retryLogout ? signOut : () => setScreen("checking")}
+          >
             {retryLogout ? "Retry sign-out" : "Try again"}
           </button>
         </div>
@@ -471,7 +551,9 @@ export default function Support() {
 
 function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   const [catalog, setCatalog] = useState(initial);
-  const [modal, setModal] = useState<"model" | "contact" | "privacy" | "image" | null>(null);
+  const [modal, setModal] = useState<
+    "model" | "contact" | "privacy" | "image" | null
+  >(null);
   const [session, setSession] = useState<Message[]>([]);
   const [product, setProduct] = useState<string>();
   const [ctx, setCtx] = useState<Context>({});
@@ -506,7 +588,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     guideId.current++;
     setArticle(undefined);
     setOpening(false);
-    if (location.search.includes("guide=")) history.replaceState({}, "", location.pathname);
+    if (location.search.includes("guide="))
+      history.replaceState({}, "", location.pathname);
     requestAnimationFrame(() =>
       lastGuideButton.current?.isConnected
         ? lastGuideButton.current.focus()
@@ -538,7 +621,10 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           setNotice("");
         }
       } catch {
-        if (!dead) setNotice("Unable to load support data. Check your connection and retry.");
+        if (!dead)
+          setNotice(
+            "Unable to load support data. Check your connection and retry.",
+          );
       }
     }
     const params = new URLSearchParams(location.search);
@@ -574,7 +660,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   useEffect(() => {
     if (field.current) {
       field.current.style.height = "auto";
-      field.current.style.height = Math.min(145, field.current.scrollHeight) + "px";
+      field.current.style.height =
+        Math.min(145, field.current.scrollHeight) + "px";
     }
   }, [text, isChat]);
   useEffect(() => {
@@ -584,7 +671,10 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       const pos = latest.current;
       if (!pos) return;
       pane.scrollTo({
-        top: Math.min(pane.scrollHeight - pane.clientHeight, pos.offsetTop - 24),
+        top: Math.min(
+          pane.scrollHeight - pane.clientHeight,
+          pos.offsetTop - 24,
+        ),
       });
     });
   }, [session, busy]);
@@ -620,20 +710,29 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       if (!catalog?.vision) {
         const result = await readScreenshot(url).catch(() => "");
         if (readingId.current !== id) return;
-        if (result) setText((s) => [s, result].filter(Boolean).join(" ").slice(0, 3200));
+        if (result)
+          setText((s) => [s, result].filter(Boolean).join(" ").slice(0, 3200));
         setImageNote(
           result
             ? "Check the detected text before sending. Only text will be sent."
             : "No clear text found. Describe the photo to continue. The image stays on this device.",
         );
-      } else setImageNote("Your photo will be sent for visual analysis. Hide sensitive details.");
+      } else
+        setImageNote(
+          "Your photo will be sent for visual analysis. Hide sensitive details.",
+        );
     } catch (e) {
       if (readingId.current === id) setNotice(errorText(e));
     } finally {
       if (readingId.current === id) setReading(false);
     }
   }
-  async function send(value: string, action?: Turn["action"], choice?: string, selected = product) {
+  async function send(
+    value: string,
+    action?: Turn["action"],
+    choice?: string,
+    selected = product,
+  ) {
     if (busy || reading) return;
     const input = value.trim();
     const image = action ? undefined : picture || undefined;
@@ -666,7 +765,10 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       if (String(serial.current) !== id) return;
       setCtx(result.context);
       setProduct(result.context.product);
-      setSession((items) => [...items, { text: result.message, reply: result }]);
+      setSession((items) => [
+        ...items,
+        { text: result.message, reply: result },
+      ]);
     } catch (e) {
       if (String(serial.current) !== id) return;
       setSession((items) => items.slice(0, -1));
@@ -729,7 +831,11 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
               </button>
             )}
             <span role="status">{reading ? "Reading image…" : imageNote}</span>
-            <button type="button" aria-label="Remove image" onClick={clearPhoto}>
+            <button
+              type="button"
+              aria-label="Remove image"
+              onClick={clearPhoto}
+            >
               <X size={17} />
             </button>
           </div>
@@ -737,7 +843,9 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         <textarea
           aria-label="Ask a question"
           placeholder={
-            isChat ? "Ask a follow-up question…" : "Describe your issue or enter an error code…"
+            isChat
+              ? "Ask a follow-up question…"
+              : "Describe your issue or enter an error code…"
           }
           rows={1}
           ref={field}
@@ -752,7 +860,11 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
             }
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
               e.preventDefault();
               void send(text);
             }
@@ -805,7 +917,9 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
               key="go"
               className="submit"
               aria-label="Send question"
-              disabled={reading || (!text.trim() && !(picture && catalog?.vision))}
+              disabled={
+                reading || (!text.trim() && !(picture && catalog?.vision))
+              }
             >
               <ArrowUp size={23} strokeWidth={2.15} />
             </button>
@@ -820,7 +934,12 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         ? catalog.topics.map((text) => ({ icon: BookOpen, text }))
         : prompts
       ).map(({ icon: Icon, text: t }) => (
-        <button key={t} type="button" onClick={() => void send(t)} disabled={reading || busy}>
+        <button
+          key={t}
+          type="button"
+          onClick={() => void send(t)}
+          disabled={reading || busy}
+        >
           <Icon size={16} />
           {t}
         </button>
@@ -837,7 +956,11 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       }
     >
       <header className="sup-header">
-        <button className="brand" onClick={reset} aria-label="Unitree support home">
+        <button
+          className="brand"
+          onClick={reset}
+          aria-label="Unitree support home"
+        >
           <img alt="Unitree" src="/unitree.svg" />
           <span>Support</span>
         </button>
@@ -871,7 +994,9 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
               <img src="/go2.png" alt="Unitree Go2" />
             </div>
             <h1>How can we help?</h1>
-            <p>Ask about your Unitree robot or share a screenshot to get started.</p>
+            <p>
+              Ask about your Unitree robot or share a screenshot to get started.
+            </p>
             {composer}
             {suggestions}
           </div>
@@ -879,7 +1004,12 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       ) : (
         <div className="support-workspace">
           <div className="chat-pane">
-            <div className="chat-scroll" ref={messages} role="log" aria-label="Conversation">
+            <div
+              className="chat-scroll"
+              ref={messages}
+              role="log"
+              aria-label="Conversation"
+            >
               <div className="thread">
                 {!session.length && (
                   <div className="empty-thread">
@@ -896,14 +1026,20 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                     return (
                       <div className="from-user" key={i}>
                         <div>
-                          {m.picture && <img src={m.picture} alt="Uploaded screenshot" />}
+                          {m.picture && (
+                            <img src={m.picture} alt="Uploaded screenshot" />
+                          )}
                           {m.text}
                         </div>
                       </div>
                     );
                   const step = g?.mode === "guided" ? g.steps[idx] : undefined;
                   return (
-                    <div className="from-support" key={i} ref={active ? latest : undefined}>
+                    <div
+                      className="from-support"
+                      key={i}
+                      ref={active ? latest : undefined}
+                    >
                       <div className="assistant-label">
                         <span>
                           <img src="/unitree.svg" alt="Unitree" />
@@ -911,12 +1047,15 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                         Support
                       </div>
                       <p>{m.text}</p>
+                      {r.escalated && <Warning text={g?.warning} />}
                       {active && r.options && (
                         <div className="replies">
                           {r.options.map((o) => (
                             <button
                               key={o.value}
-                              onClick={() => void send(o.label, "choose", o.value)}
+                              onClick={() =>
+                                void send(o.label, "choose", o.value)
+                              }
                             >
                               {o.label}
                             </button>
@@ -924,24 +1063,30 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                         </div>
                       )}
                       {(r.kind === "contact" ||
+                        r.escalated ||
                         (g &&
                           /\b(?:support|service team|service center|after-sales)\b/i.test(
                             g.summary + " " + (g.warning || ""),
                           ))) && (
-                        <button className="primary" onClick={() => showModal("contact")}>
+                        <button
+                          className="primary"
+                          onClick={() => showModal("contact")}
+                        >
                           <Headphones size={17} />
                           Contact support
                         </button>
                       )}
-                      {r.kind === "solved" && active && (
-                        <button className="primary" onClick={reset}>
-                          <Plus size={17} />
-                          New chat
-                        </button>
-                      )}
+                      {(r.kind === "solved" ||
+                        (r.escalated && r.kind === "contact")) &&
+                        active && (
+                          <button className="primary" onClick={reset}>
+                            <Plus size={17} />
+                            New chat
+                          </button>
+                        )}
                       {g && (
                         <>
-                          <Warning text={g.warning} />
+                          {!r.escalated && <Warning text={g.warning} />}
                           {step && (
                             <section className="step-card">
                               <span>
@@ -949,13 +1094,19 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                               </span>
                               <div className="track">
                                 {g.steps.map((_, n) => (
-                                  <i key={n} className={n <= idx ? "filled" : ""} />
+                                  <i
+                                    key={n}
+                                    className={n <= idx ? "filled" : ""}
+                                  />
                                 ))}
                               </div>
                               <h3>{step.title}</h3>
                               <p>{step.body}</p>
                               {active && step.image && (
-                                <button className="guide-img" onClick={() => zoom(step.image!)}>
+                                <button
+                                  className="guide-img"
+                                  onClick={() => zoom(step.image!)}
+                                >
                                   <img src={step.image} alt={step.title} />
                                   <ZoomIn size={16} />
                                 </button>
@@ -970,21 +1121,37 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                               ))}
                             </ol>
                           )}
-                          <button
-                            className="guide-link"
-                            onClick={(e) => {
-                              lastGuideButton.current = e.currentTarget;
-                              void openGuide(g.id, r.context.product);
-                            }}
-                          >
-                            <BookOpen size={19} />
-                            <span>
-                              {g.title}
-                              <small>View full guide</small>
-                            </span>
-                            <ArrowRight size={18} />
-                          </button>
-                          {active && (
+                          {r.escalated ? (
+                            <small>
+                              {g.title} · v{g.version}
+                            </small>
+                          ) : (
+                            <button
+                              className="guide-link"
+                              onClick={(e) => {
+                                lastGuideButton.current = e.currentTarget;
+                                void openGuide(g.id, r.context.product);
+                              }}
+                            >
+                              <BookOpen size={19} />
+                              <span>
+                                {g.title}
+                                <small>View full guide</small>
+                              </span>
+                              <ArrowRight size={18} />
+                            </button>
+                          )}
+                          {g.citation && (
+                            <a
+                              className="text-link"
+                              href={g.citation}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Open original article ↗
+                            </a>
+                          )}
+                          {active && !r.escalated && (
                             <div className="replies">
                               {step && idx + 1 < g.steps.length && (
                                 <button
@@ -994,16 +1161,26 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                                   Next step <ArrowRight size={15} />
                                 </button>
                               )}
-                              <button onClick={() => void send("Solved", "solved")}>
+                              <button
+                                onClick={() => void send("Solved", "solved")}
+                              >
                                 <Check size={16} />
                                 Solved
                               </button>
                               {step && (
-                                <button onClick={() => void send("I need help", "help")}>
+                                <button
+                                  onClick={() =>
+                                    void send("I need help", "help")
+                                  }
+                                >
                                   <CircleHelp size={16} />I need help
                                 </button>
                               )}
-                              <button onClick={() => void send("Still unresolved", "failed")}>
+                              <button
+                                onClick={() =>
+                                  void send("Still unresolved", "failed")
+                                }
+                              >
                                 Still unresolved
                               </button>
                             </div>
@@ -1061,9 +1238,20 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         </div>
       </footer>
       {modal === "model" && (
-        <ProductPicker products={products} current={product} select={select} close={close} />
+        <ProductPicker
+          products={products}
+          current={product}
+          select={select}
+          close={close}
+        />
       )}
-      {modal === "contact" && <ContactPanel catalog={catalog} close={close} />}
+      {modal === "contact" && (
+        <ContactPanel
+          catalog={catalog}
+          close={close}
+          summary={session.at(-1)?.reply?.caseSummary}
+        />
+      )}
       {modal === "image" && (
         <Modal title="Image preview" wide onClose={close}>
           <img className="zoomed" src={zoomed} alt="Enlarged reference" />
@@ -1074,26 +1262,30 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           {catalog.team && <DraftNotice />}
           {!catalog.live && !catalog.team && (
             <p>
-              Use fictional questions and screenshots only. These sample guides are for testing the
-              interface, not for operating or repairing hardware.
+              Use fictional questions and screenshots only. These sample guides
+              are for testing the interface, not for operating or repairing
+              hardware.
             </p>
           )}
           <p>
-            Chat history stays in this tab until you start a new chat or refresh.{" "}
+            Chat history stays in this tab until you start a new chat or
+            refresh.{" "}
             {catalog.team
               ? "Test questions do not create customer issues. Sign out when you finish."
               : "Unresolved issues may be logged as redacted summaries for review."}
           </p>
           {catalog?.aiText && (
             <p>
-              Approved AI providers may process your question to find a matching published guide.
+              Approved AI providers may process your question and public guide
+              excerpts to find and focus an answer.
             </p>
           )}
           <p>
             {catalog?.vision
               ? "Image analysis is enabled. Images may be processed by the configured vision provider."
               : "We read screenshot text on your device. Check the extracted text before sending."}{" "}
-            Do not include serial numbers, private contact details or real service records.
+            Do not include serial numbers, private contact details or real
+            service records.
           </p>
         </Modal>
       )}

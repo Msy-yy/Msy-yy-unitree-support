@@ -65,11 +65,17 @@
 
 打开文章后从 **Linked guides** 跳到关联 SOP。在 **Guides** 编辑页的 **Help collection** 也可以反查原文。找不到明确对应项的资料保留在合集内，可用 **No linked guide** 筛选。点击 **Download all articles** 可保存单份 HTML，图片与外部资源需联网查看。
 
-合集仅供管理员查阅。导入和下载不会修改已发布的 SOP，也不会把资料传给模型。要用于客户答复，请核实适用型号、版本和安全条件，再按下方流程更新对应 SOP。数据库备份需包含 `unitree_help_articles` 和 `unitree_help_versions` 两张表。
+原文和审核备注仅供管理员查阅。**Import review** 是导入时的审核结论。**Approved excerpt** 表示可直接答复，**Source link** 提供英文导读和官方原文入口。**Held for review** 包含无正文页面和待核条目。待核条目可从 **Linked guides** 打开内部草稿。先对照原文核实型号、版本、操作条件与安全限制，补全英文内容，再按下方流程审核发布。客户可见状态以 **Guides** 的当前发布版本为准。
+
+数据库备份需包含 `unitree_help_articles` 和 `unitree_help_versions` 两张表。
 
 ### 试问、审核和发布
 
 在 **Test chat** 中先用 **Local · drafts** 验证型号匹配、错误码、追问和转人工。该模式仅在浏览器内匹配，可能返回未经核实的草稿。**AI · private search** 只将测试输入和按需添加的图片交给模型，草稿在站内检索。**AI · published** 按客户可见范围测试。三种模式都不会发布内容或产生客户工单。
+
+在 **AI · published** 选择 **G1**，输入 `motor overheating`，在同一对话输入 `how to measure voltage`。检查停用提醒是否持续显示，再选择 **App alert** 核实已有告警，或选择 **Use a meter** 确认需要服务人员检查的部件。仅当已有告警明确指出电芯压差过大时才选择对应选项。涉及触电或冒烟等情况不再继续排障。独立问题请新开对话。
+
+后台 **Unresolved issues** 可按转人工原因筛选。计数反映问题报告次数。同一问题多次转人工可能计入多次。
 
 只有完成技术审核并获准对外公开的条目才能执行以下操作。请逐条核实适用硬件和固件、操作前提、警告、参数单位、插图及外链，移除私人联系方式和内部资料地址。缺少依据时继续保留内部草稿。
 

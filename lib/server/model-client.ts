@@ -22,14 +22,24 @@ function unavailable(status?: number) {
 // codes for decisions. Never pass through the original message or cause.
 function networkCode(error: unknown) {
   const cause = error instanceof Error ? error.cause : undefined;
-  return cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+  return cause && typeof cause === "object" && "code" in cause
+    ? cause.code
+    : undefined;
 }
 
-async function run(setting: ModelSetting, path: string, params: object, signal?: AbortSignal) {
+async function run(
+  setting: ModelSetting,
+  path: string,
+  params: object,
+  signal?: AbortSignal,
+) {
   const target = setting.url.replace(/\/+$/, "") + "/" + path;
   if (!active(setting) || !allowedTarget(target))
-    throw new SupportError("This model is not enabled for the selected endpoint.");
-  const gateway = providerOf(setting) === "custom" && path === "chat/completions";
+    throw new SupportError(
+      "This model is not enabled for the selected endpoint.",
+    );
+  const gateway =
+    providerOf(setting) === "custom" && path === "chat/completions";
   const body = JSON.stringify({ model: setting.model, ...params });
   for (let attempt = 0; ; attempt++) {
     const timeout = AbortSignal.timeout(14000);
@@ -42,7 +52,10 @@ async function run(setting: ModelSetting, path: string, params: object, signal?:
         redirect: "error",
         cache: "no-store",
         signal: timer,
-        headers: { Authorization: "Bearer " + setting.key, "Content-Type": "application/json" },
+        headers: {
+          Authorization: "Bearer " + setting.key,
+          "Content-Type": "application/json",
+        },
         body,
       });
       if (!response.ok) {
@@ -53,7 +66,10 @@ async function run(setting: ModelSetting, path: string, params: object, signal?:
     } catch (error) {
       if (error instanceof SupportError) throw error;
       if (timer.aborted)
-        throw new SupportError("Provider request timed out. Please try again.", 504);
+        throw new SupportError(
+          "Provider request timed out. Please try again.",
+          504,
+        );
       if (response) {
         if (error instanceof SyntaxError)
           throw new SupportError(
@@ -65,7 +81,11 @@ async function run(setting: ModelSetting, path: string, params: object, signal?:
       // Allow one reconnect only when the POST could not have been sent.
       // A dropped socket, HTTP error or slow completion may already be billable.
       const code = networkCode(error);
-      if (gateway && attempt === 0 && (code === "UND_ERR_CONNECT_TIMEOUT" || code === "EAI_AGAIN"))
+      if (
+        gateway &&
+        attempt === 0 &&
+        (code === "UND_ERR_CONNECT_TIMEOUT" || code === "EAI_AGAIN")
+      )
         continue;
       if (code === "UND_ERR_CONNECT_TIMEOUT")
         throw new SupportError(
@@ -78,7 +98,10 @@ async function run(setting: ModelSetting, path: string, params: object, signal?:
           502,
         );
       if (code === "ECONNRESET" || code === "UND_ERR_SOCKET")
-        throw new SupportError("The provider connection closed before a response arrived.", 502);
+        throw new SupportError(
+          "The provider connection closed before a response arrived.",
+          502,
+        );
       throw unavailable();
     }
   }
@@ -88,7 +111,10 @@ const tasks = {
   search: z.object({ query: z.string() }).strict(),
   read: z.object({ text: z.string() }).strict(),
   topic: z.object({ index: z.number().int() }).strict(),
-  segment: z.object({ headings: z.array(z.string()), keywords: z.array(z.string()) }).strict(),
+  focus: z.object({ sentences: z.array(z.number().int()) }).strict(),
+  segment: z
+    .object({ headings: z.array(z.string()), keywords: z.array(z.string()) })
+    .strict(),
 };
 type Task = keyof typeof tasks;
 
@@ -119,12 +145,23 @@ export async function structured<T extends Task>(
             role: "user",
             content: [
               { type: "input_text", text },
-              ...(image ? [{ type: "input_image", image_url: image, detail: "auto" }] : []),
+              ...(image
+                ? [{ type: "input_image", image_url: image, detail: "auto" }]
+                : []),
             ],
           },
         ],
-        text: { format: { type: "json_schema", name: "support_" + task, strict: true, schema } },
-        ...(/^gpt-6-luna(?:-|$)/i.test(setting.model) ? { reasoning: { effort: "none" } } : {}),
+        text: {
+          format: {
+            type: "json_schema",
+            name: "support_" + task,
+            strict: true,
+            schema,
+          },
+        },
+        ...(/^gpt-6-luna(?:-|$)/i.test(setting.model)
+          ? { reasoning: { effort: "none" } }
+          : {}),
         max_output_tokens: task === "segment" ? 1200 : 512,
       },
       signal,
@@ -181,9 +218,15 @@ export async function structured<T extends Task>(
     );
     const choice = data?.choices?.[0];
     if (choice?.message?.refusal || choice?.finish_reason === "content_filter")
-      throw new SupportError("The model declined the request or filtered the response.", 502);
+      throw new SupportError(
+        "The model declined the request or filtered the response.",
+        502,
+      );
     if (choice?.finish_reason === "length")
-      throw new SupportError("The model reached its token limit before finishing.", 502);
+      throw new SupportError(
+        "The model reached its token limit before finishing.",
+        502,
+      );
     if (
       data?.error ||
       choice?.message?.tool_calls?.length ||
@@ -193,14 +236,22 @@ export async function structured<T extends Task>(
     output = choice?.message?.content;
   }
   try {
-    if (typeof output !== "string" || output.length > 32000) throw unavailable();
+    if (typeof output !== "string" || output.length > 32000)
+      throw unavailable();
     return tasks[task].parse(JSON.parse(output)) as z.output<(typeof tasks)[T]>;
   } catch {
-    throw new SupportError("The model did not return the required JSON structure.", 502);
+    throw new SupportError(
+      "The model did not return the required JSON structure.",
+      502,
+    );
   }
 }
 
-export function transcribe(setting: ModelSetting, image: string, signal?: AbortSignal) {
+export function transcribe(
+  setting: ModelSetting,
+  image: string,
+  signal?: AbortSignal,
+) {
   return structured(
     setting,
     "read",
@@ -210,7 +261,11 @@ export function transcribe(setting: ModelSetting, image: string, signal?: AbortS
     signal,
   );
 }
-export function rephrase(setting: ModelSetting, text: string, signal?: AbortSignal) {
+export function rephrase(
+  setting: ModelSetting,
+  text: string,
+  signal?: AbortSignal,
+) {
   return structured(
     setting,
     "search",
@@ -245,7 +300,8 @@ export async function embed(
   for (let offset = 0; offset < inputs.length; offset += limit) {
     const input = inputs.slice(offset, offset + limit);
     const data = await run(setting, "embeddings", { input }, signal);
-    if (!Array.isArray(data?.data) || data.data.length !== input.length) throw unavailable();
+    if (!Array.isArray(data?.data) || data.data.length !== input.length)
+      throw unavailable();
     const rows = data.data
       .slice()
       .sort((a: { index: number }, b: { index: number }) => a.index - b.index);
@@ -272,7 +328,12 @@ export async function rerank(
   documents: string[],
   signal?: AbortSignal,
 ) {
-  const data = await run(setting, "rerank", { query, documents, top_n: 1 }, signal);
+  const data = await run(
+    setting,
+    "rerank",
+    { query, documents, top_n: 1 },
+    signal,
+  );
   const hit = data?.results?.[0];
   if (
     !Number.isInteger(hit?.index) ||
@@ -293,10 +354,11 @@ export async function probe(role: ModelRole, setting: ModelSetting) {
   const start = performance.now();
   switch (role) {
     case "chat": {
-      const result = await pickTopic(setting, "Where can I view my battery level?", [
-        "Check battery level",
-        "Open the help menu",
-      ]);
+      const result = await pickTopic(
+        setting,
+        "Where can I view my battery level?",
+        ["Check battery level", "Open the help menu"],
+      );
       if (result.index !== 0)
         throw new SupportError(
           "The model did not match the sample question. Check its structured output support.",
@@ -314,5 +376,8 @@ export async function probe(role: ModelRole, setting: ModelSetting) {
       await rerank(setting, "battery status", ["Battery status", "Network"]);
       break;
   }
-  return { ok: true as const, latencyMs: Math.round(performance.now() - start) };
+  return {
+    ok: true as const,
+    latencyMs: Math.round(performance.now() - start),
+  };
 }

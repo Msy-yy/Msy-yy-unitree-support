@@ -1,5 +1,13 @@
+import { isHelpUrl } from "../collection";
 import { products, entries } from "../seed";
-import type { AdminState, Entry, Guide, ModelRole, ModelSetting, Settings } from "../types";
+import type {
+  AdminState,
+  Entry,
+  Guide,
+  ModelRole,
+  ModelSetting,
+  Settings,
+} from "../types";
 import { mutate, read, storage, teamMode } from "./persistence";
 import { approvedHosts, prepareSetting, unlockSetting } from "./model-config";
 export { active } from "./model-config";
@@ -43,10 +51,15 @@ function initial(): Workspace {
 function expire(state: Workspace) {
   const now = Date.now();
   for (const map of [state.seen, state.revoked]) {
-    for (const [id, expires] of Object.entries(map)) if (expires <= now) delete map[id];
+    for (const [id, expires] of Object.entries(map))
+      if (expires <= now) delete map[id];
   }
-  state.issues = state.issues.filter((i) => now - Date.parse(i.updatedAt) < 90 * 86400_000);
-  state.audit = state.audit.filter((a) => now - Date.parse(a.at) < 180 * 86400_000);
+  state.issues = state.issues.filter(
+    (i) => now - Date.parse(i.updatedAt) < 90 * 86400_000,
+  );
+  state.audit = state.audit.filter(
+    (a) => now - Date.parse(a.at) < 180 * 86400_000,
+  );
   return state;
 }
 
@@ -58,9 +71,19 @@ export function updateWorkspace<R>(change: (state: Workspace) => R) {
 }
 
 export function adminView(state: Workspace): AdminState {
-  const { entries, history, issues, live, products, contacts, settings, audit } = state;
+  const {
+    entries,
+    history,
+    issues,
+    live,
+    products,
+    contacts,
+    settings,
+    audit,
+  } = state;
   return {
     entries,
+    helpReview: state.helpReview,
     history: history.map(({ id, version, updatedAt, visibility }) => ({
       id,
       version,
@@ -84,7 +107,18 @@ export function adminView(state: Workspace): AdminState {
 // Gallery and chat must only ever see an explicit projection of an active
 // published revision. Never spread an Entry into any customer-facing object.
 function project(entry: Entry, allowed: string[]): Guide {
-  const { id, title, version, summary, warning, mode, updatedAt, steps, codes, keywords } = entry;
+  const {
+    id,
+    title,
+    version,
+    summary,
+    warning,
+    mode,
+    updatedAt,
+    steps,
+    codes,
+    keywords,
+  } = entry;
   return {
     id,
     title,
@@ -97,6 +131,9 @@ function project(entry: Entry, allowed: string[]): Guide {
     codes,
     keywords,
     products: allowed,
+    ...(entry.id.startsWith("hc-") && isHelpUrl(entry.sourceUrl)
+      ? { citation: entry.sourceUrl }
+      : {}),
   };
 }
 
@@ -105,15 +142,22 @@ export function released(state: Workspace) {
   const active = new Set(products.map((p) => p.id));
   const guides: Guide[] = [];
   for (const draft of state.entries) {
-    if (isLive && (samples.has(draft.id) || draft.sourceName === "sample-sops.txt")) continue;
+    if (
+      isLive &&
+      (samples.has(draft.id) || draft.sourceName === "sample-sops.txt")
+    )
+      continue;
     if (draft.visibility !== "public" || draft.status === "withdrawn") continue;
     const revision = state.live[draft.id];
     if (!revision) continue;
     const item =
       draft.version === revision
         ? draft
-        : state.history.find((h) => h.id === draft.id && h.version === revision);
-    if (!item || item.status !== "published" || item.visibility !== "public") continue;
+        : state.history.find(
+            (h) => h.id === draft.id && h.version === revision,
+          );
+    if (!item || item.status !== "published" || item.visibility !== "public")
+      continue;
     const allowed = item.products.filter((id) => active.has(id));
     if (item.products.length && !allowed.length) continue;
     guides.push(project(item, allowed));
@@ -127,14 +171,21 @@ export function testCorpus(state: Workspace) {
   const active = new Set(products.map((p) => p.id));
   const guides = state.entries.flatMap((entry) => {
     const allowed = entry.products.filter((id) => active.has(id));
-    if (entry.status === "withdrawn" || (entry.products.length && !allowed.length)) return [];
+    if (
+      !entry.summary.trim() ||
+      entry.status === "withdrawn" ||
+      (entry.products.length && !allowed.length)
+    )
+      return [];
     return [project(entry, allowed)];
   });
   return { products, guides };
 }
 
 export function saveSettings(previous: Settings, incoming: Settings) {
-  return mapSettings((role) => prepareSetting(role, previous[role], incoming[role]));
+  return mapSettings((role) =>
+    prepareSetting(role, previous[role], incoming[role]),
+  );
 }
 export function modelAccess(settings: Settings): Settings {
   return mapSettings((role) => unlockSetting(role, settings[role]));

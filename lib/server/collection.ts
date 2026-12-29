@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { externalUrl, type CollectionArticle, type CollectionItem } from "../collection";
+import {
+  externalUrl,
+  type CollectionArticle,
+  type CollectionItem,
+} from "../collection";
 import { SupportError } from "./security";
 import { parse } from "./validation";
 import type { Workspace } from "./workspace";
@@ -8,7 +12,10 @@ export { readActiveCollection } from "./collection-store";
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}$/);
 const unique = (values: string[]) => new Set(values).size === values.length;
-const ids = z.array(id).max(2000).refine(unique, "Remove duplicate identifiers.");
+const ids = z
+  .array(id)
+  .max(2000)
+  .refine(unique, "Remove duplicate identifiers.");
 // A nested category can contain the entire path from its section to the article.
 const label = z.string().trim().min(1).max(4000);
 const source = "https://serviceconsole.unitree.com/index.html#/help/";
@@ -25,11 +32,22 @@ const sourceURL = link.refine(
 );
 const block = z
   .strictObject({
-    type: z.enum(["heading", "text", "code", "image", "video", "link", "table"]),
+    type: z.enum([
+      "heading",
+      "text",
+      "code",
+      "image",
+      "video",
+      "link",
+      "table",
+    ]),
     text: z.string().max(1_000_000),
     url: link.optional(),
   })
-  .refine((b) => !["image", "video", "link"].includes(b.type) || !!b.url, "Missing resource link.");
+  .refine(
+    (b) => !["image", "video", "link"].includes(b.type) || !!b.url,
+    "Missing resource link.",
+  );
 const article: z.ZodType<CollectionArticle> = z
   .strictObject({
     id,
@@ -82,7 +100,10 @@ const request = z.discriminatedUnion("op", [
       version: id,
       title: label,
       sourceUrl: sourceURL,
-      ids: ids.refine((values) => values.length > 0, "Supply the complete article list."),
+      ids: ids.refine(
+        (values) => values.length > 0,
+        "Supply the complete article list.",
+      ),
     }),
   }),
 ]);
@@ -92,6 +113,16 @@ export async function collectionOperation(input: unknown, state: Workspace) {
   if (op === "article") return getArticle(data.id, data.version);
   if (op === "index") {
     const index = await getIndex();
+    if (state.helpReview?.version === index.version) {
+      const entries = new Map(state.entries.map((e) => [e.id, e]));
+      for (const item of index.items) {
+        const published = entries.get(item.id);
+        if (published && state.helpReview.rows[item.id]) {
+          item.guideIds = [...new Set([item.id, ...item.guideIds])];
+          item.productIds = published.products;
+        }
+      }
+    }
     const guide = data.guideId;
     if (guide) {
       index.items = index.items
@@ -101,20 +132,25 @@ export async function collectionOperation(input: unknown, state: Workspace) {
     return index;
   }
   const models = new Set(state.products.map((product) => product.id));
-  const guides = new Map(state.entries.map((entry) => [entry.id, entry.products]));
+  const guides = new Map(
+    state.entries.map((entry) => [entry.id, entry.products]),
+  );
   const validate = (items: CollectionItem[]) => {
     for (const item of items) {
       if (item.productIds.some((key) => !models.has(key)))
         throw new SupportError("An article references an unknown product.");
       for (const key of item.guideIds) {
         const scope = guides.get(key);
-        if (!scope) throw new SupportError("An article references an unknown guide.");
+        if (!scope)
+          throw new SupportError("An article references an unknown guide.");
         if (
           scope.length &&
           item.productIds.length &&
           !scope.some((p) => item.productIds.includes(p))
         )
-          throw new SupportError("The linked guide has a different product scope.");
+          throw new SupportError(
+            "The linked guide has a different product scope.",
+          );
       }
     }
   };
@@ -122,6 +158,13 @@ export async function collectionOperation(input: unknown, state: Workspace) {
     if (!unique(data.articles.map((item) => item.id)))
       throw new SupportError("Duplicate article ID in the import batch.");
     validate(data.articles);
+    for (const article of data.articles) {
+      if (
+        !article.text.trim() &&
+        !article.blocks.some((b) => b.text.trim() || b.url)
+      )
+        article.sourceEmpty = true;
+    }
     await stage(data.version, data.articles);
   } else {
     await activate(data, validate);

@@ -5,9 +5,15 @@ export type Product = {
   aliases: string[];
   active: boolean;
 };
-export type Step = { title: string; body: string; image?: string; check?: string };
+export type Step = {
+  title: string;
+  body: string;
+  image?: string;
+  check?: string;
+};
 export type Guide = {
   id: string;
+  citation?: string;
   version: number;
   title: string;
   products: string[]; // Product ids, empty = universal
@@ -38,7 +44,12 @@ export type Issue = {
   updatedAt: string;
   status: "open" | "investigating" | "resolved";
 };
-export type Contacts = { email: string; whatsapp: string; wechat: string; ticket: string }; // email, phone, WeChat ID, https URL
+export type Contacts = {
+  email: string;
+  whatsapp: string;
+  wechat: string;
+  ticket: string;
+}; // email, phone, WeChat ID, https URL
 export type ModelRole = "chat" | "vision" | "embedding" | "rerank";
 export type ProviderId = "openai" | "qwen" | "deepseek" | "custom";
 export type ModelSetting = {
@@ -51,6 +62,14 @@ export type ModelSetting = {
 };
 export type Settings = Record<ModelRole, ModelSetting>;
 export type AdminState = {
+  helpReview?: {
+    version: string;
+    at: string;
+    rows: Record<
+      string,
+      { decision: "hold" | "reference" | "answer"; reason: string }
+    >;
+  };
   allowedHosts?: string[];
   live?: Record<string, number>;
   products: Product[];
@@ -72,6 +91,27 @@ export type Catalog = {
   topics: string[];
 };
 export type Context = {
+  triage?: {
+    phase:
+      | "motor"
+      | "when"
+      | "voltage"
+      | "meter"
+      | "alert"
+      | "reading"
+      | "urgent"
+      | "shock"
+      | "cell"
+      | "details";
+    hot?: boolean;
+    part?:
+      | "Dex3 finger"
+      | "Motor or joint"
+      | "Battery"
+      | "Charger"
+      | "Other component";
+    timing?: "At startup" | "After activity";
+  };
   product?: string;
   question?: string;
   guideId?: string;
@@ -89,6 +129,8 @@ export type Turn = {
   choice?: string;
 };
 export type Reply = {
+  escalated?: boolean;
+  caseSummary?: string;
   kind: "answer" | "steps" | "guided" | "clarify" | "contact" | "solved";
   message: string;
   context: Context;

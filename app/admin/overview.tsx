@@ -22,7 +22,9 @@ import { dateText, Empty, Header, labelText, SearchBox } from "./ui";
 export function Overview() {
   const { state } = useAdmin();
   const draft = state.entries.filter((e) => e.status === "draft");
-  const ready = state.entries.filter((e) => e.status === "reviewed" && e.visibility === "public");
+  const ready = state.entries.filter(
+    (e) => e.status === "reviewed" && e.visibility === "public",
+  );
   const live = state.entries.filter((e) => liveVersion(state, e.id));
   const open = state.issues.filter((i) => i.status !== "resolved");
   const metrics = [
@@ -101,7 +103,11 @@ export function Overview() {
               {queue.map((entry) => (
                 <a className="ua-row" key={entry.id} href={guidePath(entry.id)}>
                   <span className="ua-icon">
-                    {entry.status === "draft" ? <FilePenLine size={17} /> : <BookCheck size={17} />}
+                    {entry.status === "draft" ? (
+                      <FilePenLine size={17} />
+                    ) : (
+                      <BookCheck size={17} />
+                    )}
                   </span>
                   <span>
                     <strong>{entry.title || "Untitled guide"}</strong>
@@ -109,7 +115,9 @@ export function Overview() {
                       {entry.sourceName} · {entry.section}
                     </small>
                   </span>
-                  <span className={`ua-badge ${entry.status === "draft" ? "ua-amber" : "ua-blue"}`}>
+                  <span
+                    className={`ua-badge ${entry.status === "draft" ? "ua-amber" : "ua-blue"}`}
+                  >
                     {labelText(entry.status)}
                   </span>
                   <ChevronRight size={16} />
@@ -139,18 +147,23 @@ export function Overview() {
               {
                 title: "Products",
                 href: "#products",
-                detail: state.products.filter((p) => p.active).length + " active products",
+                detail:
+                  state.products.filter((p) => p.active).length +
+                  " active products",
               },
               {
                 title: "Contact channels",
                 href: "#contacts",
-                detail: missing ? `${missing} unconfigured` : "All four channels configured",
+                detail: missing
+                  ? `${missing} unconfigured`
+                  : "All four channels configured",
               },
               {
                 title: "AI models",
                 href: "#models",
                 detail:
-                  Object.values(state.settings).filter((m) => m.enabled).length + " roles enabled",
+                  Object.values(state.settings).filter((m) => m.enabled)
+                    .length + " roles enabled",
               },
             ].map((link) => (
               <a key={link.title} className="ua-row" href={link.href}>
@@ -168,7 +181,13 @@ export function Overview() {
   );
 }
 
-function ActivityList({ limit, query = "" }: { limit?: number; query?: string }) {
+function ActivityList({
+  limit,
+  query = "",
+}: {
+  limit?: number;
+  query?: string;
+}) {
   const { state } = useAdmin();
   const items = useMemo(
     () =>
@@ -184,7 +203,12 @@ function ActivityList({ limit, query = "" }: { limit?: number; query?: string })
     [state.audit, limit, query],
   );
   if (!items.length)
-    return <Empty icon={History} title={query ? "No matching events" : "No activity yet"} />;
+    return (
+      <Empty
+        icon={History}
+        title={query ? "No matching events" : "No activity yet"}
+      />
+    );
   return (
     <ol className="ua-log">
       {items.map((item, index) => (
@@ -206,12 +230,19 @@ export function Activity() {
   const { state } = useAdmin();
   return (
     <>
-      <Header title="Activity log" subtitle="Track administrative changes and publishing activity.">
+      <Header
+        title="Activity log"
+        subtitle="Track administrative changes and publishing activity."
+      >
         <span className="ua-badge">Storage · {state.storage}</span>
       </Header>
       <section className="ua-panel">
         <div className="ua-toolbar">
-          <SearchBox placeholder="Search actions and details" value={query} onChange={setQuery} />
+          <SearchBox
+            placeholder="Search actions and details"
+            value={query}
+            onChange={setQuery}
+          />
         </div>
         <ActivityList query={query} />
       </section>
@@ -223,20 +254,33 @@ export function Issues() {
   const { state, commit, busy } = useAdmin();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("active");
+  const [reason, setReason] = useState("");
+  const totals = new Map<string, number>();
+  for (const issue of state.issues)
+    totals.set(issue.reason, (totals.get(issue.reason) ?? 0) + issue.count);
   const shown = state.issues
     .filter((issue) => {
       const matches =
         status === "all" ||
-        (status === "active" ? issue.status !== "resolved" : issue.status === status);
+        (status === "active"
+          ? issue.status !== "resolved"
+          : issue.status === status);
       return (
         matches &&
-        [issue.summary, issue.reason, issue.product && productName(state, issue.product)]
+        (!reason || issue.reason === reason) &&
+        [
+          issue.summary,
+          issue.reason,
+          issue.product && productName(state, issue.product),
+        ]
           .join(" ")
           .toLowerCase()
           .includes(query.trim().toLowerCase())
       );
     })
-    .sort((a, b) => b.count - a.count || b.updatedAt.localeCompare(a.updatedAt));
+    .sort(
+      (a, b) => b.count - a.count || b.updatedAt.localeCompare(a.updatedAt),
+    );
 
   return (
     <>
@@ -252,6 +296,23 @@ export function Issues() {
             onChange={setQuery}
           />
           <select
+            aria-label="Filter by handoff reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          >
+            <option value="">
+              All reasons ·{" "}
+              {state.issues.reduce((total, i) => total + i.count, 0)} reports
+            </option>
+            {[...totals]
+              .sort((a, b) => b[1] - a[1])
+              .map(([name, count]) => (
+                <option key={name} value={name}>
+                  {name} ({count})
+                </option>
+              ))}
+          </select>
+          <select
             aria-label="Filter issues"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -266,7 +327,11 @@ export function Issues() {
         {!shown.length ? (
           <Empty
             icon={Inbox}
-            title={query || status !== "active" ? "No matching issues" : "No unresolved issues"}
+            title={
+              query || status !== "active"
+                ? "No matching issues"
+                : "No unresolved issues"
+            }
           >
             Questions that need more help will appear here.
           </Empty>
@@ -287,10 +352,16 @@ export function Issues() {
                 {shown.map((i) => (
                   <tr key={i.id}>
                     <td>
-                      <strong className="ua-title">{i.summary || "No question recorded"}</strong>
+                      <strong className="ua-title">
+                        {i.summary || "No question recorded"}
+                      </strong>
                       <small>{labelText(i.reason)}</small>
                     </td>
-                    <td>{i.product ? productName(state, i.product) : "Unspecified"}</td>
+                    <td>
+                      {i.product
+                        ? productName(state, i.product)
+                        : "Unspecified"}
+                    </td>
                     <td>{i.count}</td>
                     <td className="ua-nowrap">{dateText(i.updatedAt)}</td>
                     <td style={{ minWidth: 172 }}>
@@ -301,7 +372,10 @@ export function Issues() {
                         onChange={(e) =>
                           commit(
                             "issue",
-                            { id: i.id, status: e.target.value as Issue["status"] },
+                            {
+                              id: i.id,
+                              status: e.target.value as Issue["status"],
+                            },
                             "Issue status updated.",
                           )
                         }
@@ -312,7 +386,8 @@ export function Issues() {
                       </select>
                     </td>
                     <td className="ua-nowrap">
-                      {i.guideId && state.entries.some((e) => e.id === i.guideId) ? (
+                      {i.guideId &&
+                      state.entries.some((e) => e.id === i.guideId) ? (
                         <a href={guidePath(i.guideId)} className="ua-link">
                           Edit guide
                         </a>

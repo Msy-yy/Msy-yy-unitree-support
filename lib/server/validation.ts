@@ -1,3 +1,4 @@
+import { isHelpUrl } from "../collection";
 import { z } from "zod";
 import { SupportError } from "./security";
 
@@ -16,7 +17,12 @@ const cleanUrl = z
     if (!value) return true;
     try {
       const url = new URL(value);
-      return url.protocol === "https:" && !url.username && !url.password && !value.includes("\\");
+      return (
+        url.protocol === "https:" &&
+        !url.username &&
+        !url.password &&
+        !value.includes("\\")
+      );
     } catch {
       return false;
     }
@@ -24,12 +30,17 @@ const cleanUrl = z
 
 function image(value: string) {
   const [, type, body] =
-    /^data:image\/(jpeg|png|webp);base64,([a-zA-Z0-9+/]+={0,2})$/.exec(value) || [];
+    /^data:image\/(jpeg|png|webp);base64,([a-zA-Z0-9+/]+={0,2})$/.exec(value) ||
+    [];
   if (!type || !body || body.length % 4 !== 0) return false;
   const data = Buffer.from(body.slice(0, 32), "base64");
   if (type === "jpeg") return data.subarray(0, 3).toString("hex") === "ffd8ff";
-  if (type === "png") return data.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
-  return data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
+  if (type === "png")
+    return data.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
+  return (
+    data.toString("ascii", 0, 4) === "RIFF" &&
+    data.toString("ascii", 8, 12) === "WEBP"
+  );
 }
 
 const step = z.object({
@@ -42,7 +53,9 @@ const step = z.object({
     .refine(
       (s) =>
         !s ||
-        /^\/guides\/(connect|device|upload|status|app-logs|device-logs)\.svg$/.test(s) ||
+        /^\/guides\/(connect|device|upload|status|app-logs|device-logs)\.svg$/.test(
+          s,
+        ) ||
         /^\/api\/support\/media\/[0-9a-f]{64}$/.test(s) ||
         image(s),
       "Use a supported step image.",
@@ -67,7 +80,13 @@ const entry = z.object({
   sourceUrl: z
     .string()
     .max(500)
-    .regex(/^https:\/\/drive\.google\.com\/file\/d\/[a-zA-Z0-9_-]+\/view(?:#page=\d+)?$/)
+    .refine(
+      (s) =>
+        isHelpUrl(s) ||
+        /^https:\/\/drive\.google\.com\/file\/d\/[a-zA-Z0-9_-]+\/view(?:#page=\d+)?$/.test(
+          s,
+        ),
+    )
     .optional(),
   section: z.string().trim().max(250),
   visibility: z.enum(["internal", "public"]),
@@ -107,6 +126,33 @@ export const schema = {
       context: z
         .object({
           product: id.optional(),
+          triage: z
+            .object({
+              phase: z.enum([
+                "motor",
+                "when",
+                "voltage",
+                "meter",
+                "alert",
+                "reading",
+                "urgent",
+                "shock",
+                "cell",
+                "details",
+              ]),
+              hot: z.boolean().optional(),
+              part: z
+                .enum([
+                  "Dex3 finger",
+                  "Motor or joint",
+                  "Battery",
+                  "Charger",
+                  "Other component",
+                ])
+                .optional(),
+              timing: z.enum(["At startup", "After activity"]).optional(),
+            })
+            .optional(),
           question: z.string().max(8000).optional(),
           guideId: id.optional(),
           version: positive.optional(),
@@ -114,10 +160,15 @@ export const schema = {
           clarification: z.number().int().min(0).max(100).optional(),
         })
         .optional(),
-      action: z.enum(["next", "solved", "failed", "help", "contact", "choose"]).optional(),
+      action: z
+        .enum(["next", "solved", "failed", "help", "contact", "choose"])
+        .optional(),
       choice: z.string().max(250).optional(),
     })
-    .refine((v) => !!v.text || !!v.image || !!v.action, "Enter a question or select an option."),
+    .refine(
+      (v) => !!v.text || !!v.image || !!v.action,
+      "Enter a question or select an option.",
+    ),
   guide: z.object({ id, product: id.optional() }),
   import: z.object({ entries: z.array(entry).min(1).max(50) }),
   save: z.object({ entry }),
@@ -160,7 +211,10 @@ export const schema = {
         .string()
         .trim()
         .max(254)
-        .refine((s) => !s || z.email().safeParse(s).success, "Enter a valid support email."),
+        .refine(
+          (s) => !s || z.email().safeParse(s).success,
+          "Enter a valid support email.",
+        ),
       ticket: cleanUrl,
       wechat: z
         .string()
@@ -172,14 +226,20 @@ export const schema = {
         .trim()
         .max(40)
         .transform((s) => s.replace(/[()\s-]/g, ""))
-        .refine((s) => !s || /^\+?\d{7,15}$/.test(s), "Enter a WhatsApp number with country code."),
+        .refine(
+          (s) => !s || /^\+?\d{7,15}$/.test(s),
+          "Enter a WhatsApp number with country code.",
+        ),
     }),
   }),
   testModel: z.object({
     role: z.enum(["chat", "vision", "embedding", "rerank"]),
     setting: settings,
   }),
-  testTurn: z.object({ mode: z.enum(["private", "published"]), turn: z.unknown() }),
+  testTurn: z.object({
+    mode: z.enum(["private", "published"]),
+    turn: z.unknown(),
+  }),
   models: z.object({
     settings: z.object({
       chat: settings,
@@ -200,10 +260,15 @@ export function parse<T>(validator: z.ZodType<T>, value: unknown): T {
   const first = result.error.issues[0];
   // Never echo submitted values, unknown property names, or credentials.
   const path = first.path
-    .filter((item) => typeof item === "number" || /^[A-Za-z]{1,20}$/.test(String(item)))
+    .filter(
+      (item) =>
+        typeof item === "number" || /^[A-Za-z]{1,20}$/.test(String(item)),
+    )
     .join(".");
   throw new SupportError(
     (path ? path + ": " : "") +
-      (first.code === "custom" ? first.message : "Check the format and length of this field."),
+      (first.code === "custom"
+        ? first.message
+        : "Check the format and length of this field."),
   );
 }

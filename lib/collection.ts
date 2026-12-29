@@ -66,11 +66,27 @@ export const inlineOrigins = new Set([
 ]);
 
 export function externalUrl(value?: string) {
-  if (!value || !/^https?:\/\//i.test(value) || /[\u0000-\u001f\u007f\\]/.test(value)) return null;
+  if (
+    !value ||
+    !/^https?:\/\//i.test(value) ||
+    /[\u0000-\u001f\u007f\\]/.test(value)
+  )
+    return null;
   try {
     const url = new URL(value);
     return url.username || url.password ? null : url;
   } catch {
     return null;
   }
+}
+
+// Only this deep link may appear on the customer side. Never expose sourceUrl
+// of imported PDFs, cloud files, or other private reference material.
+export function isHelpUrl(input?: string): input is string {
+  return (
+    !!input &&
+    /^https:\/\/serviceconsole\.unitree\.com\/index\.html#\/help\/[a-zA-Z0-9_.%+-]+$/.test(
+      input,
+    )
+  );
 }

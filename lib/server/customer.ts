@@ -31,7 +31,11 @@ export async function catalog(): Promise<Catalog> {
     products: state.products.filter((p) => p.active),
     contacts: state.contacts,
     vision: active(state.settings.vision),
-    aiText: [state.settings.chat, state.settings.embedding, state.settings.rerank].some(active),
+    aiText: [
+      state.settings.chat,
+      state.settings.embedding,
+      state.settings.rerank,
+    ].some(active),
     live: isLive,
     topics: [...new Set([...prompts, ...titles])].slice(0, 3),
   };
@@ -54,6 +58,8 @@ export async function getGuide(id: string, product?: string) {
 // Derive a useful topic from controlled labels only. No transcript, filenames,
 // image bytes, full serials, customer IDs or contact information in the queue.
 const topics: [RegExp, string][] = [
+  [/\b(voltages?|multimeter|voltmeter|volts?)\b/i, "Voltage"],
+  [/\b(shock|shocked|leakage|sparks?)\b/i, "Electrical safety"],
   [/\b(logs?|reports?|upload\w*)\b/i, "Diagnostic logs"],
   [/\b(wi[- ]?fi|internet|router|network)\b/i, "Wi-Fi"],
   [/\b(connect\w*|pair\w*|offline|bluetooth)\b/i, "Connectivity"],
@@ -80,15 +86,23 @@ function recordIssue(
 ) {
   const reason = answer.reason || "No matching guide";
   const guide = guides.find((g) => g.id === answer.context.guideId);
-  const product = state.products.find((p) => p.active && p.id === answer.context.product)?.id;
+  const product = state.products.find(
+    (p) => p.active && p.id === answer.context.product,
+  )?.id;
   const question = [input.text, input.context?.question].join(" ");
   const topic = topics
     .filter(([regex]) => regex.test(question))
     .slice(0, 3)
     .map(([, label]) => label)
     .join(" · ");
-  const summary = guide?.title || topic || (input.image ? "Image query" : "Unclassified request");
-  const key = digest(JSON.stringify([session, product, guide?.id, summary, reason]));
+  const summary =
+    answer.caseSummary ||
+    guide?.title ||
+    topic ||
+    (input.image ? "Image query" : "Unclassified request");
+  const key = digest(
+    JSON.stringify([session, product, guide?.id, summary, reason]),
+  );
   if (state.seen[key]) return;
   state.seen[key] = Date.now() + 30 * 60_000;
   const updatedAt = new Date().toISOString();
@@ -136,11 +150,15 @@ export async function customerTurn(input: Turn, session: string) {
     ? released(await loadWorkspace())
     : { products, guides };
   const result = reply(request, after.products, after.guides);
-  if (result.kind !== "contact") return result;
+  const track = (r: Reply) =>
+    r.kind === "contact" ||
+    (r.escalated && r.reason === "Safety concern" && !input.context?.triage);
+  if (!track(result)) return result;
   return updateWorkspace((state) => {
     const current = released(state);
     const rechecked = reply(request, current.products, current.guides);
-    if (rechecked.kind === "contact") recordIssue(state, input, rechecked, current.guides, session);
+    if (track(rechecked))
+      recordIssue(state, input, rechecked, current.guides, session);
     return rechecked;
   });
 }
