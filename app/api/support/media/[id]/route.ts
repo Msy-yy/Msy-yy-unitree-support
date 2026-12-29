@@ -1,7 +1,15 @@
 import { NextRequest } from "next/server";
 import { teamSession, teamCorpus } from "../../../../../lib/server/team";
-import { teamMode, getIllustration } from "../../../../../lib/server/persistence";
-import { digest, rate, session, SupportError } from "../../../../../lib/server/security";
+import {
+  teamMode,
+  getIllustration,
+} from "../../../../../lib/server/persistence";
+import {
+  digest,
+  rate,
+  session,
+  SupportError,
+} from "../../../../../lib/server/security";
 import { loadWorkspace, released } from "../../../../../lib/server/workspace";
 
 export const runtime = "nodejs";
@@ -16,23 +24,36 @@ const headers = {
 };
 const unavailable = () => new Response(null, { status: 404, headers });
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const { id } = await params;
   if (!/^[a-f0-9]{64}$/.test(id)) return unavailable();
   try {
     await rate(req, "illustrations", 360, 60);
     if (teamMode && !(await teamSession(req))) return unavailable();
-    const records = teamMode ? (await teamCorpus()).guides : await regularMedia(req);
+    const records = teamMode
+      ? (await teamCorpus()).guides
+      : await regularMedia(req);
     if (
-      !records.some((guide) =>
-        guide.steps.some((step) => step.image === "/api/support/media/" + id),
+      !records.some(
+        (guide) =>
+          guide.figures?.some((f) => f.image === "/api/support/media/" + id) ||
+          guide.steps.some((step) => step.image === "/api/support/media/" + id),
       )
     )
       return unavailable();
     const data = await getIllustration(id);
     if (!data) return unavailable();
+    const type =
+      data[0] === 0x89
+        ? "image/png"
+        : data.subarray(0, 4).toString("ascii") === "RIFF"
+          ? "image/webp"
+          : "image/jpeg";
     return new Response(new Uint8Array(data), {
-      headers: { ...headers, "Content-Type": "image/jpeg" },
+      headers: { ...headers, "Content-Type": type },
     });
   } catch (error) {
     return new Response(null, {
@@ -46,5 +67,7 @@ async function regularMedia(req: NextRequest) {
   const state = await loadWorkspace();
   const admin = session(req, "admin");
   const allowPrivate = admin && !state.revoked[digest(admin.id)];
-  return allowPrivate ? [...state.entries, ...state.history] : released(state).guides;
+  return allowPrivate
+    ? [...state.entries, ...state.history]
+    : released(state).guides;
 }

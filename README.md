@@ -49,6 +49,19 @@ The development and build scripts copy the English OCR and PDF workers from npm 
 
 Contact support displays Email, WhatsApp, WeChat and Support ticket. All four start disconnected in a fresh local database. An administrator can configure a mail address, international number, WeChat ID and HTTPS portal under **Contact channels**. Customers initiate contact. The app never sends messages or opens tickets automatically.
 
+## Customer walkthrough
+
+1. Select a model or include it in the question. Give the exact alert and what you observed. Remove private details before using **Upload image**. Follow the clarification prompts without recreating a fault.
+2. Check the model, guide version, safety notes and prerequisites. An illustrated guide or focused step can open beside the chat on desktop. On mobile, or after closing the panel, select **View original images and guide** or **View full guide**. Use the arrows to browse illustrations and click an image to zoom. Some guides have no cleared image.
+3. Follow **Next step** only when the current check is complete and safe. Use **I need help** for a step or **Still unresolved** for a persistent issue. A displayed step does not establish completion. Mark **Solved** only after confirming resolution. Stop if a safety notice requires it. Start **New chat** for an unrelated problem.
+
+### Prepare a report and contact support
+
+- In a chat, open **Contact support → Review & edit**. The browser prepares a PDF of this conversation, including the question, observations, displayed checks, guide references, latest guidance, any detected or entered serial number and uploaded pictures. Remove individual pictures or select **Remove images and redact common identifiers**. Check all fields and **Preview PDF** for names, addresses or other details the filter may miss. Download the file before closing the dialog or resetting the chat.
+- **Email draft with PDF (.eml)** downloads a draft with the report attached. Open it in a compatible mail app, review and send. If it opens read-only, select **Download PDF** and attach the file to a new message. The plain **Email** link has no attachment.
+- **Support ticket** downloads the prepared PDF when available and opens the ticket portal. Sign in, attach the file and submit there. If the download was blocked, use **Download PDF**. Files on your device and messages you send are subject to their own retention policies.
+- On the live site, choosing a connected channel makes **Optional · Share a redacted summary** available. Review the separate text (up to 3,600 characters), remove personal information, check consent and select **Save reviewed summary**. This stores an encrypted copy of the reviewed text and case details such as model, guide title/version, category, reason and channel, with an opaque key and timestamp. The report store excludes the PDF, email draft, serial-number field, transcript and images. You can use any contact channel without saving a summary. See [model processing](#matching-and-privacy) for data sent during chat.
+
 ## Publish a sample guide in the local demo
 
 1. Open **Documents** and download [Sample SOPs](./public/sample-sops.txt). Select **Import document**, choose that file and preview its two sections.
@@ -58,6 +71,12 @@ Contact support displays Email, WhatsApp, WeChat and Support ticket. All four st
 5. Editing a published public guide creates a draft while the previous release stays available. Marking it internal revokes public access. Restoring a prior revision always creates a new draft for review.
 
 The document importer supports text PDFs, DOCX, Markdown, TXT and pasted text. Use one `#` heading per problem, supported product names or IDs in `Products`, optional `Keywords`, `Code`, `Summary`, `Warning`, and numbered steps. The importer retains extracted text, source name and section in the private workspace. It does not archive the original binary or extract embedded images. Add step images in the editor. Scans need text extraction beforehand. Import at most 50 sections or 350,000 characters per batch.
+
+### Review original illustrations and incomplete sources
+
+1. Use **Guides → Source checks** to find **Images withheld**, **Masked fields**, **Unverified references**, **Conflicting sources**, **Missing information** or **Safety review**. Compare the source page and revision with the product, prerequisites, parameters, warnings, captions and step order. Review the separate **Preview** of customer-visible text and images.
+2. For a new or replaced step image, check publication rights, legibility and relevance. Exclude identifiers, credentials, private addresses, QR codes, watermarks and unsafe repair details. Check the image approval box only after visual review. Unapproved step uploads stay hidden. Curated source figures need review before inclusion. Automated text masking cannot review image contents.
+3. An index-only entry lacks source instructions. A reference, a conflicting source or a service-only notice cannot authorize a repair. Keep unverifiable details out of the release. Where applicable, change **Customer guidance** to **Verified for customer use** only after technical verification. Save, review, publish and check the live guide signed out. Withdraw unsafe releases immediately.
 
 ## Deployment and storage
 
@@ -85,7 +104,7 @@ Send the preview link and team password separately. To end a test, revoke the sh
 ## Private review and production
 
 1. In the existing Vercel project, connect `Msy-yy/Msy-yy-unitree-support` with the GitHub integration. Select `main` as the production branch. Leave Root Directory at the repository root, use the Next.js preset and choose Node.js 24.x. Keep fork protection enabled. After merging a pull request, verify that the Production deployment is **Ready** and shows the expected commit SHA.
-2. Preserve the existing Production values of `SUPPORT_MODE=live`, `DATABASE_URL`, `SESSION_SECRET` and `ADMIN_PASSWORD`. The session secret also protects stored provider credentials. For a fresh, separate installation, use a dedicated PostgreSQL database and new secrets. A live Vercel instance requires durable storage. A fresh live workspace starts with product metadata only and excludes sample guides from customer results.
+2. Preserve the existing Production values of `SUPPORT_MODE=live`, `DATABASE_URL`, `SESSION_SECRET` and `ADMIN_PASSWORD`. The session secret also protects stored provider credentials and consented reports. Back it up securely apart from the database. For a fresh, separate installation, use a dedicated PostgreSQL database and new secrets. A live Vercel instance requires durable storage. A fresh live workspace starts with product metadata only and excludes sample guides from customer results.
 3. From a trusted private machine with Node 24, run `npm ci` at the repository root. Keep source documents and extracted packages outside the checkout. A package contains a `drafts.json` array matching the Entry schema and optionally a `media/` directory of JPEG files named by SHA-256 digest. A step references `/api/support/media/<digest>`. Only internal drafts with explicit products and source text are accepted. Original Drive links and review notes are administrator-only metadata.
 4. Run `npm run import:private -- /absolute/path/to/package --check` to validate before writing. In the shell, supply `SUPPORT_MODE=live` and the target `DATABASE_URL` securely, or an explicit `SUPPORT_DATA_DIR` for local SQLite. Then run `npm run import:private -- /absolute/path/to/package`. The importer skips existing IDs to protect manual edits. It never publishes drafts and does not call external models. This data step is separate from Git builds.
 5. Verify counts in **Documents** and **Guides**. In **Test chat**, the signed-in administrator can simulate questions against all current revisions including unverified drafts. The default **Local · drafts** mode runs entirely in your browser. The optional AI modes are described below. Tests never publish content or record a customer issue. Check each source, image, warning, model and sensitive reference. Explicitly set appropriate guides to public, save, review and publish. Check anonymous results in a separate session. Withdraw any guide needing correction.
@@ -97,12 +116,31 @@ The workspace stores its versioned text snapshot atomically. The admin workspace
 
 Open `/admin#collection` to search source titles, English topic labels, keywords and original body text. Filter by section, category, product, linked guide or missing source body. A guide editor links back to matching articles. **Download all articles** produces a printable HTML reference with original media links. Keep downloads internal.
 
-The authenticated endpoints under `/api/support/collection` use separate, versioned tables in the existing database. Imports stage up to 50 articles per request and activate a complete manifest in one transaction. Back up `unitree_help_articles` and `unitree_help_versions` with the main database. Original source bodies, images, review notes and search indexes stay private. An authenticated administrator can submit a complete version-matched `releaseReviewed` manifest once. Only reviewed English answers and reference summaries become public guides, each with an official source link. Nonempty held items become internal draft records with a link to the source in the collection. Empty sources stay in the collection. The import decision records the initial review. Use **Guides** to edit, approve or withdraw individual guides afterwards.
+The authenticated endpoints under `/api/support/collection` use separate, versioned tables in the existing database. Imports stage up to 50 articles per request and activate a complete manifest in one transaction. Back up `unitree_help_articles` and `unitree_help_versions` with the main database. The source collection, review notes and search indexes stay private. An authenticated administrator can submit a complete version-matched `releaseReviewed` manifest once. The initial import can create public English answers and linked references or hold material for review. **Import review** records this initial decision. Check **Guides** for the current release, including any subsequently approved excerpts, illustrations and labeled references.
 
 ### Conversation checks
 
-- Select G1 and ask “motor overheating”. Follow with “how to measure voltage” in the same conversation. The robot stays out of service while the customer clarifies what was observed. A request to use a meter leads to qualified service. An explicitly reported cell imbalance or shock links to the applicable safety notice when available. Start a new chat for an unrelated case.
-- In **Test chat → AI · published**, verify the chosen guide and the diagnostics. Check **Unresolved issues** by handoff reason to identify gaps in coverage. Counts there represent reports, not unique customers.
+In **Test chat → AI · published**, use G1 with the relevant live guides. Ask “motor overheating”, select **Body joint** and **At startup**, then check that the response uses the observations and preserves the safety limits. Follow with “how to measure voltage”. Distinguish an existing app alert or reading from physical measurement, which requires qualified service. In a new chat ask “how to replace the waist motor”. Check the waist-specific figure and explanation where available. A location diagram alone cannot establish a need or procedure for replacement.
+
+## Outcomes, access and cleanup
+
+**Overview → Case outcomes → Show breakdown** groups live problems by model, fault, guide, repeated problem, reason, SOP gap/conflict or contact channel. **Confirmed resolution** divides customer-confirmed cases by all recorded cases, including unknown outcomes. The portal counts anonymous problems across turns. Team and admin test chats are excluded. Browser or network interruptions can cause missing events.
+
+| Outcome | When recorded |
+| --- | --- |
+| Active | Troubleshooting or clarification continues, including prompts with a safety warning. |
+| Solved | The customer explicitly confirms resolution. |
+| Handoff | The customer selects a configured channel. Delivery and ticket creation cannot be verified. |
+| Safety | Troubleshooting ends for safety reasons before a channel is selected. |
+| Unknown | The customer leaves an active problem or it is inactive for 30 minutes. |
+
+Each SOP counts once per problem and receives its final outcome, so guide totals may exceed the number of cases. Repeats group two or more problems with the same model, fault category and last guide. The service keeps anonymous case keys, timing and classification data indefinitely, without raw questions, serial numbers or pictures. **Unresolved issues** separately groups support referrals. Changing its review status does not change customer outcomes.
+
+Under **Unresolved issues → Shared reports**, an administrator can read a consented summary, select **Delete report** or set **Keep for** to 1–365 days (default 90). A shorter period immediately removes older reports from the live database. Deletion preserves anonymous statistics. Apply a separate expiry policy to backups.
+
+- Allow the application database role to create and maintain `unitree_case_stats`, `unitree_case_guides`, `unitree_case_preferences`, `unitree_case_reports` and their indexes. They initialize on first use.
+- Vercel schedules production cleanup daily at 03:12 UTC in `vercel.json`. Set a strong `CRON_SECRET` in Production and redeploy. Check the cron run for a successful `GET /api/support/cases`. Vercel supplies the bearer token automatically.
+- For self-hosting, schedule the same GET daily. If setting `CRON_SECRET`, pass it to the app container via a Compose override and supply `Authorization: Bearer <CRON_SECRET>` from the scheduler. Without a secret this route can only trigger scheduled expiry and returns no report data. Loading admin case statistics or changing retention also purges expired reports.
 
 ## Matching and privacy
 
@@ -110,7 +148,7 @@ The authenticated endpoints under `/api/support/collection` use separate, versio
 - By default, screenshots are read locally with English OCR. Only confirmed text is sent. Chat history is held in tab memory. The admin console requires a signed HttpOnly session. Model credentials are encrypted at rest with a key derived from the server secret.
 - Model use is optional and off by default. Allow only approved HTTPS hosts in `MODEL_ALLOWED_HOSTS` and configure each role under **AI models**. The OpenAI preset uses the Responses API and the other chat presets use compatible Chat Completions endpoints. See provider access below. Semantic suggestions require customer confirmation. Instructions always come from a released guide.
 - Set `AI_IMPORT=1` only after approving transmission of extracted source text to the chat provider. Optional topic splitting and keyword suggestions still require human review. With no provider, section parsing runs locally.
-- The nine initial model entries are examples. Add and enable models under **Products** and assign their guides explicitly. Company sign-in, serial-number lookup, external knowledge sync and automatic ticket creation are future integrations.
+- Add and enable models under **Products** and assign their guides explicitly. Company sign-in, serial-number lookup and external knowledge sync are future integrations. The default ticket integration opens a portal. The optional [ticket adapter](./lib/ticket.ts) requires a separate first-party API. Keep credentials on the server and use the case ID for idempotency. Its consent screen covers only the reviewed ticket text, case ID, product and guide ID. Saving a support summary requires separate consent.
 
 ## Connect a model provider
 

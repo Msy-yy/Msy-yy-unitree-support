@@ -1,3 +1,4 @@
+import { publicCopy } from "../disclosure";
 import { isHelpUrl } from "../collection";
 import { products, entries } from "../seed";
 import type {
@@ -131,6 +132,9 @@ function project(entry: Entry, allowed: string[]): Guide {
     codes,
     keywords,
     products: allowed,
+    figures: entry.figures,
+    quality: entry.quality,
+    reference: entry.reference,
     ...(entry.id.startsWith("hc-") && isHelpUrl(entry.sourceUrl)
       ? { citation: entry.sourceUrl }
       : {}),
@@ -160,7 +164,7 @@ export function released(state: Workspace) {
       continue;
     const allowed = item.products.filter((id) => active.has(id));
     if (item.products.length && !allowed.length) continue;
-    guides.push(project(item, allowed));
+    guides.push(publicCopy(project(item, allowed)));
   }
   return { products, guides };
 }

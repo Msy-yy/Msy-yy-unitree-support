@@ -1,5 +1,6 @@
 "use client";
 
+import { CaseAnalytics } from "./case-analytics";
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -91,6 +92,7 @@ export function Overview() {
             </a>
           ))}
         </div>
+        <CaseAnalytics />
         <div className="ua-dashboard">
           <div className="ua-stack">
             <section className="ua-panel">
@@ -288,7 +290,15 @@ export function Issues() {
         title="Unresolved issues"
         subtitle="Track unanswered questions and improve the guides customers need."
       />
+      <CaseAnalytics reportsOnly />
       <div className="ua-panel">
+        <div className="ua-panel-head">
+          <h2>Unresolved issue log</h2>
+          <small>
+            Reported topics, including suggested handoffs. Separate from case
+            outcomes.
+          </small>
+        </div>
         <div className="ua-toolbar">
           <SearchBox
             placeholder="Search questions, reasons or products"

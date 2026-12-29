@@ -164,7 +164,7 @@ test("temperature aliases and typed follow-ups resolve the right joint and timin
   const body = choose(first, "Body joint");
   warningOnly(body, motor);
   const when = follow(body, "at startup");
-  assert.equal(when.kind, "contact");
+  assert.equal(when.kind, "clarify");
   assert.equal(when.context.triage?.timing, "At startup");
   assert.equal(when.context.triage?.part, "Motor or joint");
   const hand = choose(first, "Dex3 finger", false);
@@ -379,4 +379,78 @@ test("an ordinary closed measurement inquiry allows another topic", () => {
   assert.equal(result.context.triage, undefined);
   assert.match(result.caseSummary || "", /Motor or joint/);
   assert.equal(follow(result, charger.title).guide?.id, charger.id);
+});
+
+test("G1 joint alerts use prior observations and separate possible data faults from heat", () => {
+  const first = ask("motor overheating");
+  const body = choose(first, "Body joint");
+  const atStart = choose(body, "At startup");
+  const inUse = choose(body, "After activity");
+  for (const turn of [first, body, atStart, inUse]) {
+    assert.equal(turn.kind, "clarify");
+    assert.doesNotMatch(turn.message, /contact|support/i);
+    warningOnly(turn, motor);
+  }
+  assert.match(body.message, /motor number.*winding.*MOS/i);
+  assert.match(atStart.message, /startup.*Body Info/i);
+  assert.match(inUse.message, /position.*load.*Body Info/i);
+  assert.deepEqual(
+    atStart.options?.map((o) => o.label),
+    ["High reading", "Normal reading", "No reading"],
+  );
+  const normal = choose(atStart, "Normal reading", false);
+  const high = choose(inUse, "High reading");
+  const missing = choose(atStart, "No reading");
+  assert.match(normal.message, /possible motor data fault/i);
+  assert.match(high.message, /housing and winding/i);
+  assert.match(missing.message, /cannot distinguish/i);
+  assert.doesNotMatch(
+    follow(atStart, "not a normal reading").message,
+    /possible motor data fault/i,
+  );
+  for (const result of [normal, high, missing]) {
+    warningOnly(result, motor);
+    assert.equal(result.kind, "contact");
+    assert.doesNotMatch(
+      result.message,
+      /calibrat|restart|reboot|replace|touch|°|test the/i,
+    );
+    assert.match(result.message, /out of operation/i);
+  }
+  assert.equal(
+    follow(atStart, "there is smoke").context.triage?.phase,
+    "urgent",
+  );
+  assert.equal(follow(atStart, "can I restart it?").kind, "contact");
+  assert.equal(
+    follow(atStart, "how to measure voltage").context.triage?.phase,
+    "voltage",
+  );
+});
+test("G1 hand questions use the finger diagram and never substitute body advice", () => {
+  const hand = choose(ask("motor overheating"), "Dex3 finger");
+  assert.match(hand.message, /finger.*left or right/i);
+  const startup = choose(hand, "At startup");
+  const use = choose(hand, "After activity");
+  assert.notEqual(startup.message, use.message);
+  for (const r of [startup, use]) {
+    warningOnly(r, finger);
+    assert.match(r.message, /load/i);
+    assert.doesNotMatch(
+      r.message,
+      /body info|run the|restart|replace|contact|support/i,
+    );
+  }
+  const withdrawn = run(
+    {
+      text: "Dex3 finger",
+      product: "g1",
+      context: ask("motor overheating").context,
+    },
+    [motor],
+  );
+  assert.equal(withdrawn.kind, "contact");
+  assert.equal(withdrawn.guide, undefined);
+  const h2 = follow(ask("H2 motor overheating", "h2"), "at startup");
+  assert.doesNotMatch(h2.message, /G1|Body Info|data fault/i);
 });

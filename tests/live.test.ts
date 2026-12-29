@@ -10,7 +10,13 @@ import { splitText } from "../lib/import";
 test("live workspace starts empty and illustration access follows the exact release", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "unitree-private-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const k of ["DATABASE_URL", "VERCEL", "SESSION_SECRET", "APP_ORIGIN", "AI_IMPORT"])
+  for (const k of [
+    "DATABASE_URL",
+    "VERCEL",
+    "SESSION_SECRET",
+    "APP_ORIGIN",
+    "AI_IMPORT",
+  ])
     delete process.env[k];
   process.env.SUPPORT_MODE = "live";
   process.env.SUPPORT_DATA_DIR = dir;
@@ -26,7 +32,10 @@ test("live workspace starts empty and illustration access follows the exact rele
       new NextRequest(root, {
         method: "POST",
         body: JSON.stringify({ op, data }),
-        headers: { "content-type": "application/json", ...(admin ? adminHeaders : {}) },
+        headers: {
+          "content-type": "application/json",
+          ...(admin ? adminHeaders : {}),
+        },
       }),
     );
   const catalog = await (await call("catalog")).json();
@@ -41,23 +50,35 @@ test("live workspace starts empty and illustration access follows the exact rele
   await putIllustration(id, data);
   const image = "/api/support/media/" + id;
   const get = (admin = false) =>
-    GET(new NextRequest(root + "/media/" + id, { headers: admin ? adminHeaders : {} }), {
-      params: Promise.resolve({ id }),
-    });
+    GET(
+      new NextRequest(root + "/media/" + id, {
+        headers: admin ? adminHeaders : {},
+      }),
+      {
+        params: Promise.resolve({ id }),
+      },
+    );
   assert.equal((await get(true)).status, 404);
-  const [entry] = splitText("# Private release test\nProducts: R1\n1. Read the label", "Mock text");
+  const [entry] = splitText(
+    "# Private release test\nProducts: R1\n1. Read the label",
+    "Mock text",
+  );
   entry.steps[0].image = image;
+  entry.steps[0].imageReviewed = true;
   entry.reviewNotes = ["PRIVATE_CHECK"];
   entry.sourceUrl = "https://drive.google.com/file/d/abc/view#page=9";
   assert.equal(
-    schema.save.safeParse({ entry: { ...entry, sourceUrl: "https://untrusted.example/" } }).success,
+    schema.save.safeParse({
+      entry: { ...entry, sourceUrl: "https://untrusted.example/" },
+    }).success,
     false,
   );
   assert.equal((await call("import", { entries: [entry] }, true)).status, 200);
   assert.equal((await get()).status, 404);
   assert.equal((await get(true)).status, 200);
   assert.equal(
-    (await call("save", { entry: { ...entry, visibility: "public" } }, true)).status,
+    (await call("save", { entry: { ...entry, visibility: "public" } }, true))
+      .status,
     200,
   );
   const batch = { ids: [entry.id] };
@@ -70,7 +91,10 @@ test("live workspace starts empty and illustration access follows the exact rele
   assert.deepEqual(Buffer.from(await visible.arrayBuffer()), data);
   const article = await (await call("guide", { id: entry.id })).json();
   assert.equal(article.guide.steps[0].image, image);
-  assert.doesNotMatch(JSON.stringify(article), /drive.google|sourceUrl|Mock text|PRIVATE_CHECK/);
+  assert.doesNotMatch(
+    JSON.stringify(article),
+    /drive.google|sourceUrl|Mock text|PRIVATE_CHECK/,
+  );
   assert.equal((await call("withdraw", batch, true)).status, 200);
   assert.equal((await get()).status, 404);
   assert.equal((await get(true)).status, 200);

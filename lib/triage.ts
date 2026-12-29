@@ -25,7 +25,7 @@ const notices: Record<
 const critical =
   /\b(smok\w*|fire|flames?|sparks?|burn\w*|swoll\w*|swelling|short circuit\w*|injur\w*|explod\w*|explosion|uncontrolled|emergency|battery (?:is )?leaking|leaking|running away|disable safety|damage\w*|danger\w*|bypass|swollen|out of control|on its own|by itself|(?:unexpected|abnormal) (?:movement|motion)|cannot stop|cant stop|wont stop|will not stop|fell over|has fallen)\b/;
 const shock =
-  /\b(?:electric(?:al)? (?:shocks?|leak(?:age)?|tingl\w*)|(?:felt|got|possible|getting) (?:a )?shock|shocked me|tingl\w*|leakage current|electroc\w*|leaking current)\b/;
+  /\b(?:electric(?:al)? (?:shocks?|leak(?:age)?|tingl\w*)|(?:felt|got|possible|getting) (?:a )?shock|shocked|shock when|shock while|tingl\w*|leakage current|electroc\w*|leaking current)\b/;
 const heat =
   /\b(?:over ?heat\w*|over ?temp\w*|(?:too|very|extremely|getting|running|really|feels?|is) hot|hot (?:motor|joint)|(?:high|excessive) (?:motor |joint )?temp(?:erature)?|temp(?:erature)? (?:is )?(?:abnormal|(?:too )?high))\b/;
 const volts =
@@ -179,7 +179,7 @@ export function triage(
       query,
     );
   const motor =
-    /\b(?:motors?|joints?|actuators?|winding|mosfet|mos|servo|body joint)\b/.test(
+    /\b(?:motors?|joints?|actuators?|winding|mosfet|mos|servo|body joint|knee|ankle|elbow|wrist|hip|shoulder|waist)\b/.test(
       query,
     );
   const askingForMeter =
@@ -202,7 +202,7 @@ export function triage(
       kind: "clarify",
       escalated: true,
       message: hot
-        ? "Keep clear of the robot and contact support. Which model reported the motor temperature issue?"
+        ? "Keep the robot out of operation and do not touch the motor. Which model reported the temperature alert?"
         : "Which model is this voltage question about?",
       options: products.map((m) => ({
         label: m.name,
@@ -213,7 +213,9 @@ export function triage(
   }
   if (hot) {
     c.hot = true;
-    c.part = hand ? "Dex3 finger" : motor ? "Motor or joint" : undefined;
+    if (hand) c.part = "Dex3 finger";
+    else if (motor && (!prev?.hot || /\bbody joint\b/.test(query)))
+      c.part = "Motor or joint";
   }
   const motorGuide = find(c.part === "Dex3 finger" ? "hand" : "motor");
   if ((safety && !hot && !voltage) || (hot && !motorGuide)) return;
@@ -242,9 +244,23 @@ export function triage(
     "Other component",
   ];
   if (voltage || (electricContext && !hot)) {
+    if (
+      prev?.phase === "voltage" &&
+      /^(?:the |in the |on the )?app$/.test(query)
+    )
+      return respond(
+        "voltage",
+        reminder + "Is the app showing a voltage alert or an existing reading?",
+        ["App alert", "Existing reading"],
+        c.hot ? motorGuide : undefined,
+        "Voltage clarification",
+      );
     if (askingForMeter || prev?.phase === "meter") {
       if (
         prev?.phase === "meter" ||
+        (electricContext &&
+          !prev.hot &&
+          (prev.part === "Charger" || prev.part === "Battery")) ||
         /\b(battery|charger|motor|joint|connector|power supply)\b/.test(query)
       ) {
         c.part = /\bbattery\b/.test(query)
@@ -253,7 +269,7 @@ export function triage(
             ? "Charger"
             : motor
               ? "Motor or joint"
-              : "Other component";
+              : prev?.part || "Other component";
         return respond(
           "meter",
           reminder +
@@ -354,7 +370,11 @@ export function triage(
     return respond(
       "voltage",
       reminder +
-        "Are you asking about an app alert, a reading you already see, or using a meter? If you suspect electrical leakage, keep clear and do not measure anything.",
+        (prev?.phase === "voltage" && c.part
+          ? "For the " +
+            c.part.toLowerCase() +
+            ", is there an alert or a reading already visible? If you mean a physical measurement, choose Use a meter."
+          : "Are you asking about an app alert, a reading you already see, or using a meter? If you suspect electrical leakage, keep clear and do not measure anything."),
       voltageOptions,
       c.hot ? motorGuide : undefined,
       "Voltage clarification",
@@ -366,46 +386,107 @@ export function triage(
       "details",
       "Contact technical support before any further operation.",
     );
-  if (
-    /\b(?:not sure|unknown|no alert|no screenshot|dont know|unsure|other component)\b/.test(
-      query,
-    )
-  )
-    return respond(
-      "details",
-      "Send support any existing alert text or screenshot. You don’t need to repeat the fault.",
-      [],
-      motorGuide,
-    );
-  if (hand && find("hand")) c.part = "Dex3 finger";
-  else if (motor) c.part = "Motor or joint";
-  const g = find(c.part === "Dex3 finger" ? "hand" : "motor");
+  const before = prev?.part;
+  if (hand) c.part = "Dex3 finger";
+  else if (motor && (before !== "Dex3 finger" || /\bbody joint\b/.test(query)))
+    c.part = "Motor or joint";
+  if (before !== c.part) c.timing = undefined;
+  const finger = c.part === "Dex3 finger";
+  const g = find(finger ? "hand" : "motor");
   if (!g)
     return respond(
       "details",
       "Please contact technical support for the affected component.",
     );
-  if (
-    prev?.phase === "when" ||
-    prev?.phase === "details" ||
-    /\b(startup|power on|after moving|after use|right away|powering on|after activity)\b/.test(
+  // Work from the saved observation, never ask to power on or reproduce it.
+  // G1 §2.5 uses Body Info for the same motor at the time of the alarm.
+  // §5.1.6 is a separate finger notice with different evidence.
+  const g1 = product === "g1";
+  const timing =
+    /\b(start ?up|power(?:ing|ed)? (?:up|on)|right away|on boot|at boot|wakes up)\b/.test(
       query,
     )
-  ) {
-    c.timing = /\b(startup|power on|right away|powering on)\b/.test(query)
       ? "At startup"
-      : /\b(after|during|use|moving)\b/.test(query)
+      : /\b(?:after|during|while) (?:moving|use|activity|walking|running|use of|exercise|operation|training)\b/.test(
+            query,
+          )
         ? "After activity"
         : undefined;
+  if (timing) c.timing = timing;
+  const unsure =
+    /\b(?:not sure|unknown|no alert|no screenshot|dont know|unsure|other component)\b/.test(
+      query,
+    );
+  if (unsure && !c.timing)
     return respond(
       "details",
-      "Please contact Unitree support before further use. Include the affected " +
-        (c.part === "Dex3 finger" ? "finger" : "joint") +
-        ", when the alert appeared and any existing screenshot.",
+      g1
+        ? finger
+          ? "The hand diagram identifies the affected finger and side. If the original alert is unavailable, leave those details unknown. Do not move the hand to recreate it."
+          : "A body alarm identifies a motor number. A Dex3 alert marks a finger on the hand diagram. Use only an existing alert to tell them apart. If you don’t have one, leave the location unknown."
+        : "Use any existing alert or screenshot to identify the affected part. Do not repeat the fault.",
       [],
       g,
     );
+  if (c.timing && g1) {
+    const startup = c.timing === "At startup";
+    if (finger) {
+      return respond(
+        "details",
+        startup
+          ? "For a Dex3 winding alert at startup, identify the hand and finger marked in the saved diagram. Note whether the alert appeared before the first grasp and whether the finger was already carrying a load. Leave the hand idle for assessment."
+          : "For a Dex3 winding alert after activity, identify the marked finger and side in the saved diagram. Note what the hand was holding and whether the warning appeared rapidly, even without a load. Leave the hand idle for assessment.",
+        [],
+        g,
+      );
+    }
+    const normal =
+      /\b(?:normal reading|^normal$|(?:was|looked|reads?|reading|temperature) normal|within (?:the )?normal range)\b/.test(
+        query,
+      ) && !/\b(?:not|never|no|high|elevated)\b/.test(query);
+    const high =
+      /\b(?:high reading|^high$|(?:was|looked|reads?|reading|temperature) high|elevated)\b/.test(
+        query,
+      ) && !/\b(?:not|never|no|normal)\b/.test(query);
+    const missing =
+      unsure ||
+      /\b(?:no reading|unavailable|not recorded|no record)\b/.test(query);
+    if (normal || high || missing || (prev?.phase === "details" && !timing)) {
+      const observation = normal
+        ? "If that motor’s temperature was confirmed normal at the time of the alarm, the G1 guide lists a possible motor data fault. A cooler reading taken later cannot confirm this."
+        : high
+          ? "A high reading is consistent with the alarm. The housing and winding are separate readings. Note the label, value and motor number together."
+          : "Without a confirmed reading for that motor at the time of the alarm, the alert alone cannot distinguish heat from a data fault. Keep the original motor number and warning text if available.";
+      return respond(
+        "details",
+        observation +
+          " " +
+          (startup
+            ? "Record that the alarm appeared at startup. Keep the G1 out of operation for assessment."
+            : "Include the load and posture at the time. Leave the G1 out of operation for assessment."),
+        [],
+        g,
+      );
+    }
+    return respond(
+      "details",
+      (startup
+        ? "An alert at startup alone doesn’t identify the cause. In an existing Body Info screenshot, match the motor number to its housing or winding temperature."
+        : "Joint position and excess load can contribute to overheating. Note what the G1 was doing and carrying, then match the motor number to the original Body Info reading.") +
+        " What did it show at the time? If you’re unsure, choose “No reading”.",
+      ["High reading", "Normal reading", "No reading"],
+      g,
+    );
   }
+  if (c.timing || prev?.phase === "when" || prev?.phase === "details")
+    return respond(
+      "details",
+      "Keep the affected " +
+        (finger ? "finger" : "joint") +
+        " out of operation. Save the original alert and the time it appeared for assessment.",
+      [],
+      g,
+    );
   if (
     prev?.phase === "motor" ||
     hand ||
@@ -415,9 +496,11 @@ export function triage(
   ) {
     return respond(
       "when",
-      "Keep the " +
-        (name || "robot") +
-        " out of operation. When did the alert first appear? Please use what you already observed.",
+      g1
+        ? finger
+          ? "The Dex3 diagram marks the affected finger on the left or right hand. Use the original warning only. When did the winding alert first appear?"
+          : "In the saved alert, note the motor number and whether it says Winding Overheat or MOS Overheat. When did the warning first appear?"
+        : "When did the alert first appear? Use only your existing observations and keep the robot out of operation.",
       ["At startup", "After activity", "Not sure"],
       g,
     );
@@ -426,10 +509,12 @@ export function triage(
     "motor",
     "Keep your " +
       (name || "robot") +
-      " out of operation and contact Unitree support before further use. " +
-      (find("hand")
-        ? "Which part is affected?"
-        : "Which joint was named in the existing alarm?"),
+      " out of operation. " +
+      (g1
+        ? "An overheating alarm can indicate high internal temperature even when the casing stays cool. Which part did the original alert identify?"
+        : find("hand")
+          ? "Which part does the original alert identify?"
+          : "Which joint was named in the existing alarm?"),
     find("hand")
       ? ["Body joint", "Dex3 finger", "Not sure"]
       : ["Motor or joint", "Not sure"],

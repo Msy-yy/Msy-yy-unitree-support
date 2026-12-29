@@ -1,4 +1,5 @@
 "use client";
+import { checkRelease } from "../../lib/disclosure";
 
 import { useState } from "react";
 import {
@@ -18,7 +19,16 @@ import {
 } from "lucide-react";
 import type { AdminState, Entry } from "../../lib/types";
 import { guidePath, liveVersion, productText, useAdmin } from "./context";
-import { Button, dateText, Empty, Header, labelText, Modal, Notice, SearchBox } from "./ui";
+import {
+  Button,
+  dateText,
+  Empty,
+  Header,
+  labelText,
+  Modal,
+  Notice,
+  SearchBox,
+} from "./ui";
 
 export function Status({ entry }: { entry: Entry }) {
   const { state } = useAdmin();
@@ -56,14 +66,26 @@ export function Workflow({
   disabled?: boolean;
 }) {
   const { state, busy, commit, error, clearError } = useAdmin();
-  const [confirm, setConfirm] = useState<"publish" | "withdraw" | "review" | "">("");
-  const canReview = entries.every((e) => e.status === "draft" || e.status === "withdrawn");
-  const canPublish = entries.every((e) => e.status === "reviewed" && e.visibility === "public");
+  const [confirm, setConfirm] = useState<
+    "publish" | "withdraw" | "review" | ""
+  >("");
+  const canReview = entries.every(
+    (e) => e.status === "draft" || e.status === "withdrawn",
+  );
+  const canPublish = entries.every(
+    (e) => e.status === "reviewed" && e.visibility === "public",
+  );
   const canWithdraw = entries.every((e) => liveVersion(state, e.id));
-  const labels = { review: "Mark reviewed", publish: "Publish", withdraw: "Unpublish" };
+  const labels = {
+    review: "Mark reviewed",
+    publish: "Publish",
+    withdraw: "Unpublish",
+  };
   if (!entries.length || entries.length > batchSize) return null;
   if (entries.length > 1 && entries.some((e) => e.visibility === "internal")) {
-    return <small>Review internal guides individually in the guide editor.</small>;
+    return (
+      <small>Review internal guides individually in the guide editor.</small>
+    );
   }
   const plural = entries.length > 1;
   function dismiss() {
@@ -131,7 +153,8 @@ export function Workflow({
         !canWithdraw &&
         (plural ? (
           <small>
-            Select drafts to review, reviewed public guides to publish or live guides to unpublish.
+            Select drafts to review, reviewed public guides to publish or live
+            guides to unpublish.
           </small>
         ) : (
           <small>Only reviewed public guides can be published.</small>
@@ -156,8 +179,11 @@ export function Workflow({
                     {e.sourceName} · {e.section}
                   </small>
                   <small>
-                    v{confirm === "withdraw" ? liveVersion(state, e.id) : e.version} ·{" "}
-                    {labelText(e.visibility)}
+                    v
+                    {confirm === "withdraw"
+                      ? liveVersion(state, e.id)
+                      : e.version}{" "}
+                    · {labelText(e.visibility)}
                   </small>
                 </li>
               ))}
@@ -213,13 +239,22 @@ function ImportDialog() {
     try {
       const { parseFile, splitText } = await import("../../lib/import");
       const entries =
-        tab === "file" && file ? await parseFile(file) : splitText(text, source.trim());
-      if (!entries.length) throw new Error("No readable text found. Try pasting the text instead.");
+        tab === "file" && file
+          ? await parseFile(file)
+          : splitText(text, source.trim());
+      if (!entries.length)
+        throw new Error(
+          "No readable text found. Try pasting the text instead.",
+        );
       if (entries.length > 50)
-        throw new Error("Import up to 50 sections at a time. Please split the document.");
+        throw new Error(
+          "Import up to 50 sections at a time. Please split the document.",
+        );
       setPreview(entries);
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : "Could not read this document.");
+      setProblem(
+        err instanceof Error ? err.message : "Could not read this document.",
+      );
     } finally {
       setParsing(false);
     }
@@ -230,10 +265,15 @@ function ImportDialog() {
       visibility,
       products: scope ? [scope] : e.products,
     }));
-    const result = await commit("import", { entries }, "Document imported. Review the new drafts.");
+    const result = await commit(
+      "import",
+      { entries },
+      "Document imported. Review the new drafts.",
+    );
     if (result)
       location.replace(
-        entries.length === 1 && result.entries.some((e) => e.id === entries[0].id)
+        entries.length === 1 &&
+          result.entries.some((e) => e.id === entries[0].id)
           ? guidePath(entries[0].id)
           : "#guides/filter/draft",
       );
@@ -288,7 +328,8 @@ function ImportDialog() {
                 onDrop={(e) => {
                   e.preventDefault();
                   setDrag(false);
-                  if (!parsing && e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+                  if (!parsing && e.dataTransfer.files[0])
+                    setFile(e.dataTransfer.files[0]);
                 }}
               >
                 <input
@@ -300,7 +341,9 @@ function ImportDialog() {
                 <span className="ua-icon">
                   <Upload size={19} />
                 </span>
-                <strong>{file ? file.name : "Drop a document here or click to browse"}</strong>
+                <strong>
+                  {file ? file.name : "Drop a document here or click to browse"}
+                </strong>
                 <small>
                   {file
                     ? "Choose a different file"
@@ -329,8 +372,9 @@ function ImportDialog() {
               </>
             )}
             <p className="ua-muted">
-              This uploader extracts text only. Check each section against the original and add
-              illustrations in the guide editor. New drafts are internal by default.
+              This uploader extracts text only. Check each section against the
+              original and add illustrations in the guide editor. New drafts are
+              internal by default.
             </p>
           </>
         ) : (
@@ -355,7 +399,10 @@ function ImportDialog() {
             <div className="ua-grid">
               <label className="ua-field">
                 Product scope
-                <select value={scope} onChange={(e) => setScope(e.target.value)}>
+                <select
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value)}
+                >
                   <option value="">
                     {preview.some((e) => e.products.length)
                       ? "Keep extracted products"
@@ -375,7 +422,9 @@ function ImportDialog() {
                 <select
                   aria-label="Visibility"
                   value={visibility}
-                  onChange={(e) => setVisibility(e.target.value as Entry["visibility"])}
+                  onChange={(e) =>
+                    setVisibility(e.target.value as Entry["visibility"])
+                  }
                 >
                   <option value="internal">Internal only</option>
                   <option value="public">Public after publishing</option>
@@ -388,8 +437,8 @@ function ImportDialog() {
               />
             )}
             <p className="ua-muted">
-              All sections are saved as drafts. Reviewing an internal guide keeps it private. Only
-              reviewed public guides can be published.
+              All sections are saved as drafts. Reviewing an internal guide
+              keeps it private. Only reviewed public guides can be published.
             </p>
           </>
         )}
@@ -458,7 +507,8 @@ function filteredEntries(state: AdminState, filters: Filters) {
   return state.entries
     .filter((e) => {
       if (source && documentName(e) !== source) return false;
-      if (product && e.products.length && !e.products.includes(product)) return false;
+      if (product && e.products.length && !e.products.includes(product))
+        return false;
       if (visibility && e.visibility !== visibility) return false;
       if (
         status === "live"
@@ -480,7 +530,9 @@ function filteredEntries(state: AdminState, filters: Filters) {
       const byDocument = natural.compare(documentName(a), documentName(b));
       const bySection = natural.compare(a.section, b.section);
       if (sort === "updated")
-        return b.updatedAt.localeCompare(a.updatedAt) || byDocument || bySection;
+        return (
+          b.updatedAt.localeCompare(a.updatedAt) || byDocument || bySection
+        );
       return (
         (sort === "reverse" ? -byDocument : byDocument) ||
         bySection ||
@@ -489,14 +541,24 @@ function filteredEntries(state: AdminState, filters: Filters) {
     });
 }
 
-function LibraryToolbar({ filters, setFilters, count }: LibraryProps & { count: number }) {
+function LibraryToolbar({
+  filters,
+  setFilters,
+  count,
+}: LibraryProps & { count: number }) {
   const { state } = useAdmin();
-  const names = [...new Set(state.entries.map(documentName))].sort(natural.compare);
+  const names = [...new Set(state.entries.map(documentName))].sort(
+    natural.compare,
+  );
   function change(patch: Partial<Filters>) {
     setFilters({ ...filters, ...patch, page: 0 });
   }
   const active =
-    filters.query || filters.source || filters.product || filters.status || filters.visibility;
+    filters.query ||
+    filters.source ||
+    filters.product ||
+    filters.status ||
+    filters.visibility;
   return (
     <div className="ua-toolbar ua-filters">
       <SearchBox
@@ -561,7 +623,11 @@ function LibraryToolbar({ filters, setFilters, count }: LibraryProps & { count: 
           <option value="internal">Internal</option>
         </select>
         {active && (
-          <Button variant="quiet" icon={X} onClick={() => setFilters(defaultFilters)}>
+          <Button
+            variant="quiet"
+            icon={X}
+            onClick={() => setFilters(defaultFilters)}
+          >
             Clear filters
           </Button>
         )}
@@ -573,7 +639,11 @@ function LibraryToolbar({ filters, setFilters, count }: LibraryProps & { count: 
   );
 }
 
-export function Documents({ upload, filters, setFilters }: LibraryProps & { upload: boolean }) {
+export function Documents({
+  upload,
+  filters,
+  setFilters,
+}: LibraryProps & { upload: boolean }) {
   const { state } = useAdmin();
   const entries = filteredEntries(state, filters);
   const groups = new Map<string, Entry[]>();
@@ -602,11 +672,19 @@ export function Documents({ upload, filters, setFilters }: LibraryProps & { uplo
         </a>
       </Header>
       <div className="ua-panel">
-        <LibraryToolbar filters={filters} setFilters={setFilters} count={entries.length} />
+        <LibraryToolbar
+          filters={filters}
+          setFilters={setFilters}
+          count={entries.length}
+        />
         {!groups.size && (
           <Empty
             icon={FileText}
-            title={state.entries.length ? "No matching documents" : "No documents yet"}
+            title={
+              state.entries.length
+                ? "No matching documents"
+                : "No documents yet"
+            }
           />
         )}
         {[...groups].map(([name, entries]) => (
@@ -633,7 +711,8 @@ export function Documents({ upload, filters, setFilters }: LibraryProps & { uplo
                 <span>
                   <strong>{e.title || "Untitled guide"}</strong>
                   <small>
-                    {e.section} · {productText(state, e.products)} · {labelText(e.visibility)}
+                    {e.section} · {productText(state, e.products)} ·{" "}
+                    {labelText(e.visibility)}
                   </small>
                 </span>
                 <Status entry={e} />
@@ -651,7 +730,13 @@ export function Documents({ upload, filters, setFilters }: LibraryProps & { uplo
 export function Guides({ filters, setFilters }: LibraryProps) {
   const { state } = useAdmin();
   const [selected, setSelected] = useState<string[]>([]);
-  const matches = filteredEntries(state, filters);
+  const [checks, setChecks] = useState("");
+  const matches = filteredEntries(state, filters).filter((e) => {
+    if (!checks) return true;
+    if (checks === "redacted") return !!checkRelease(e).redactions;
+    if (checks === "images") return !!checkRelease(e).withheld;
+    return checks === "references" ? !!e.reference : e.quality === checks;
+  });
   const pages = Math.max(1, Math.ceil(matches.length / batchSize));
   const current = Math.min(filters.page, pages - 1);
   const visible = matches.slice(current * batchSize, (current + 1) * batchSize);
@@ -678,14 +763,42 @@ export function Guides({ filters, setFilters }: LibraryProps) {
         </a>
       </Header>
       <section className="ua-panel">
-        <LibraryToolbar filters={filters} setFilters={update} count={matches.length} />
+        <div className="ua-pad">
+          <label className="ua-field">
+            Source checks
+            <select
+              aria-label="Source checks"
+              value={checks}
+              onChange={(e) => {
+                setChecks(e.target.value);
+                update({ ...filters, page: 0 });
+              }}
+            >
+              <option value="">All guides</option>
+              <option value="images">Images withheld</option>
+              <option value="redacted">Masked fields</option>
+              <option value="references">Unverified references</option>
+              <option value="conflict">Conflicting sources</option>
+              <option value="missing">Missing information</option>
+              <option value="safety">Safety review</option>
+            </select>
+          </label>
+        </div>
+        <LibraryToolbar
+          filters={filters}
+          setFilters={update}
+          count={matches.length}
+        />
         {pages > 1 && (
           <div className="ua-pages ua-spread">
             <small>
               Page {current + 1} of {pages} · Up to {batchSize} guides per page
             </small>
             <div className="ua-actions">
-              <Button disabled={!current} onClick={() => update({ ...filters, page: current - 1 })}>
+              <Button
+                disabled={!current}
+                onClick={() => update({ ...filters, page: current - 1 })}
+              >
                 Previous
               </Button>
               <Button
@@ -728,7 +841,9 @@ export function Guides({ filters, setFilters }: LibraryProps) {
                       ref={(node) => {
                         if (node) node.indeterminate = !!checked.length && !all;
                       }}
-                      onChange={() => setSelected(all ? [] : eligible.map((e) => e.id))}
+                      onChange={() =>
+                        setSelected(all ? [] : eligible.map((e) => e.id))
+                      }
                     />
                   </th>
                   <th>Guide</th>
@@ -748,7 +863,8 @@ export function Guides({ filters, setFilters }: LibraryProps) {
                         checked={selected.includes(e.id)}
                         disabled={
                           e.visibility === "internal" ||
-                          (!selected.includes(e.id) && checked.length >= batchSize)
+                          (!selected.includes(e.id) &&
+                            checked.length >= batchSize)
                         }
                         title={
                           e.visibility === "internal"
@@ -770,7 +886,8 @@ export function Guides({ filters, setFilters }: LibraryProps) {
                         {e.title || "Untitled guide"}
                       </a>
                       <small>
-                        {documentName(e)} · {e.section} · v{e.version} · {labelText(e.mode)}
+                        {documentName(e)} · {e.section} · v{e.version} ·{" "}
+                        {labelText(e.mode)}
                       </small>
                     </td>
                     <td title={productText(state, e.products)}>
@@ -787,7 +904,9 @@ export function Guides({ filters, setFilters }: LibraryProps) {
                     <td className="ua-nowrap">{dateText(e.updatedAt)}</td>
                     <td>
                       <a className="ua-link" href={guidePath(e.id)}>
-                        {e.visibility === "internal" && e.status === "draft" ? "Review" : "Edit"}
+                        {e.visibility === "internal" && e.status === "draft"
+                          ? "Review"
+                          : "Edit"}
                       </a>
                     </td>
                   </tr>

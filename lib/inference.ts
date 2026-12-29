@@ -34,6 +34,7 @@ async function focusOnQuestion(
     input.action ||
     guide.mode !== "answer" ||
     guide.warning ||
+    guide.reference ||
     // A short error-code article should retain its definition AND remedy.
     /\b(?:error|fault) (?:code )?\d+\b/i.test(guide.title) ||
     guide.steps.length ||
@@ -138,7 +139,9 @@ function eligibility(
   }
   const product = direct.context.product;
   const eligible = guides.filter(
-    (g) => !product || !g.products.length || g.products.includes(product),
+    (g) =>
+      g.reference !== "empty" &&
+      (!product || !g.products.length || g.products.includes(product)),
   );
   const prior = eligible.find(
     (g) =>

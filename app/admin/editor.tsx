@@ -19,10 +19,26 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Entry, Issue, Step } from "../../lib/types";
-import { guidePath, liveVersion, productText, splitTags, useAdmin, useUnsaved } from "./context";
+import { checkRelease, publicCopy } from "../../lib/disclosure";
+import {
+  guidePath,
+  liveVersion,
+  productText,
+  splitTags,
+  useAdmin,
+  useUnsaved,
+} from "./context";
 import { Status, Workflow } from "./library";
 import { LinkedArticles } from "./collection";
-import { Button, dateText, Empty, Header, labelText, Modal, Notice } from "./ui";
+import {
+  Button,
+  dateText,
+  Empty,
+  Header,
+  labelText,
+  Modal,
+  Notice,
+} from "./ui";
 
 function createDraft(issue?: Issue): Entry {
   return {
@@ -53,7 +69,23 @@ export function Preview({ entry }: { entry: Entry }) {
       </small>
       <h2>{entry.title || "Untitled guide"}</h2>
       <p>{entry.summary}</p>
+      {entry.reference && (
+        <aside>
+          {entry.reference === "empty"
+            ? "Index only · No source body"
+            : "Reference only · Not verified for service"}
+        </aside>
+      )}
       {entry.warning && <aside>{entry.warning}</aside>}
+      {entry.figures?.map((f) => (
+        <figure key={f.image}>
+          <img loading="lazy" alt={f.caption} src={f.image} />
+          <figcaption>
+            {f.caption}
+            {f.page ? " · p. " + f.page : ""}
+          </figcaption>
+        </figure>
+      ))}
       {entry.steps.map((s, index) => (
         <section key={index} className="ua-stack">
           <h3>
@@ -87,17 +119,26 @@ function Versions({ current, close }: { current: Entry; close: () => void }) {
     const controller = new AbortController();
     setRevision(undefined);
     setLoadError("");
-    api("revision", { id: selected.id, version: selected.version }, controller.signal)
+    api(
+      "revision",
+      { id: selected.id, version: selected.version },
+      controller.signal,
+    )
       .then((entry) => {
         if (!controller.signal.aborted) setRevision(entry);
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setLoadError("Unable to load this revision. Reopen history to retry.");
+          setLoadError(
+            "Unable to load this revision. Reopen history to retry.",
+          );
       });
     return () => controller.abort();
   }, [selected]);
-  const loaded = revision && revision.id === selected?.id && revision.version === selected?.version;
+  const loaded =
+    revision &&
+    revision.id === selected?.id &&
+    revision.version === selected?.version;
   return (
     <Modal title="Version history" busy={busy} onClose={close} wide>
       <div className="ua-stack ua-pad">
@@ -116,7 +157,9 @@ function Versions({ current, close }: { current: Entry; close: () => void }) {
               <select
                 value={selected.version}
                 onChange={(e) =>
-                  setSelected(history.find((h) => h.version === Number(e.target.value))!)
+                  setSelected(
+                    history.find((h) => h.version === Number(e.target.value))!,
+                  )
                 }
               >
                 {history.map((h) => (
@@ -176,13 +219,23 @@ function Versions({ current, close }: { current: Entry; close: () => void }) {
   );
 }
 
-function ProductScope({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) => void }) {
+function ProductScope({
+  ids,
+  onChange,
+}: {
+  ids: string[];
+  onChange: (ids: string[]) => void;
+}) {
   const { state } = useAdmin();
   return (
     <div className="ua-field">
       <span>Products</span>
       <div className="ua-tags" role="group" aria-label="Guide products">
-        <button type="button" aria-pressed={!ids.length} onClick={() => onChange([])}>
+        <button
+          type="button"
+          aria-pressed={!ids.length}
+          onClick={() => onChange([])}
+        >
           All products
         </button>
         {state.products.map((p) => {
@@ -193,7 +246,11 @@ function ProductScope({ ids, onChange }: { ids: string[]; onChange: (ids: string
               key={p.id}
               aria-pressed={selected}
               disabled={selected && ids.length === 1}
-              onClick={() => onChange(selected ? ids.filter((id) => id !== p.id) : [...ids, p.id])}
+              onClick={() =>
+                onChange(
+                  selected ? ids.filter((id) => id !== p.id) : [...ids, p.id],
+                )
+              }
             >
               {selected && <Check size={13} />}
               {p.name}
@@ -211,7 +268,14 @@ function ProductScope({ ids, onChange }: { ids: string[]; onChange: (ids: string
   );
 }
 
-const illustrations = ["device", "connect", "status", "upload", "app-logs", "device-logs"];
+const illustrations = [
+  "device",
+  "connect",
+  "status",
+  "upload",
+  "app-logs",
+  "device-logs",
+];
 function StepFields({
   step,
   position,
@@ -238,8 +302,9 @@ function StepFields({
     try {
       const { compressImage } = await import("../../lib/image");
       const image = await compressImage(file);
-      if (image.length > 1_500_000) throw new Error("Choose a smaller screenshot.");
-      update({ image });
+      if (image.length > 1_500_000)
+        throw new Error("Choose a smaller screenshot.");
+      update({ image, imageReviewed: false });
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "Cannot read image.");
     } finally {
@@ -309,7 +374,10 @@ function StepFields({
             value={uploaded ? "custom" : step.image || ""}
             onChange={(e) => {
               setProblem("");
-              update({ image: e.target.value || undefined });
+              update({
+                image: e.target.value || undefined,
+                imageReviewed: false,
+              });
             }}
           >
             <option value="">No image</option>
@@ -318,7 +386,9 @@ function StepFields({
                 {labelText(name)}
               </option>
             ))}
-            {sourceImage && <option value={step.image}>Source illustration</option>}
+            {sourceImage && (
+              <option value={step.image}>Source illustration</option>
+            )}
             {uploaded && <option value="custom">Uploaded image</option>}
           </select>
         </label>
@@ -339,8 +409,23 @@ function StepFields({
         </label>
       </div>
       <Notice message={problem} />
+      {step.image && !step.image.startsWith("/guides/") && (
+        <label>
+          <input
+            type="checkbox"
+            checked={!!step.imageReviewed}
+            onChange={(e) => update({ imageReviewed: e.target.checked })}
+          />{" "}
+          I checked this image for identifiers, credentials, watermarks and
+          unsafe details. Allow it in the customer guide.
+        </label>
+      )}
       {step.image && (
-        <img className="ua-thumb" src={step.image} alt={step.title || "Step illustration"} />
+        <img
+          className="ua-thumb"
+          src={step.image}
+          alt={step.title || "Step illustration"}
+        />
       )}
     </section>
   );
@@ -348,7 +433,9 @@ function StepFields({
 
 function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
   const { state, busy, error, commit, clearError } = useAdmin();
-  const [draft, setDraft] = useState<Entry>(() => initial || createDraft(issue));
+  const [draft, setDraft] = useState<Entry>(
+    () => initial || createDraft(issue),
+  );
   const [keywords, setKeywords] = useState(draft.keywords.join(", "));
   const [codes, setCodes] = useState(draft.codes.join(", "));
   const [mode, setMode] = useState<"source" | "preview">("source");
@@ -383,7 +470,8 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
     const result = await commit("save", { entry }, "Draft saved.");
     if (result) {
       setChanged(false);
-      if (!initial) window.setTimeout(() => location.replace(guidePath(entry.id)), 0);
+      if (!initial)
+        window.setTimeout(() => location.replace(guidePath(entry.id)), 0);
       window.scrollTo(0, 0);
     } else window.scrollTo(0, 0);
   }
@@ -401,7 +489,9 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
             : "Create a draft from a verified source."
         }
       >
-        {draft.visibility === "internal" && <span className="ua-badge">Internal only</span>}
+        {draft.visibility === "internal" && (
+          <span className="ua-badge">Internal only</span>
+        )}
         {initial && <Status entry={initial} />}
         {live && (
           <a
@@ -449,11 +539,17 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
           )}
         </div>
         <div className="ua-tabs">
-          <button aria-pressed={mode === "source"} onClick={() => setMode("source")}>
+          <button
+            aria-pressed={mode === "source"}
+            onClick={() => setMode("source")}
+          >
             <FileText size={14} />
             Source
           </button>
-          <button aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>
+          <button
+            aria-pressed={mode === "preview"}
+            onClick={() => setMode("preview")}
+          >
             <Eye size={14} />
             Preview
           </button>
@@ -463,17 +559,18 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
         <section className="ua-panel ua-source">
           <div className="ua-panel-head">
             <h2>{mode === "source" ? "Source text" : "Guide preview"}</h2>
-            {mode === "source" && initial?.sourceUrl?.startsWith("https://drive.google.com/") && (
-              <a
-                className="ua-link ua-back"
-                href={initial.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                referrerPolicy="no-referrer"
-              >
-                Open original <ArrowUpRight size={14} />
-              </a>
-            )}
+            {mode === "source" &&
+              initial?.sourceUrl?.startsWith("https://drive.google.com/") && (
+                <a
+                  className="ua-link ua-back"
+                  href={initial.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  referrerPolicy="no-referrer"
+                >
+                  Open original <ArrowUpRight size={14} />
+                </a>
+              )}
           </div>
           <div className="ua-pad ua-stack">
             {mode === "source" ? (
@@ -518,10 +615,19 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
                     />
                   </label>
                 )}
-                <small>Source text and document details are visible only to administrators.</small>
+                <small>
+                  Source text and document details are visible only to
+                  administrators.
+                </small>
               </>
             ) : (
-              <Preview entry={draft} />
+              <div className="ua-stack">
+                <small>
+                  Customer preview · {checkRelease(draft).redactions} masked
+                  fields · {checkRelease(draft).withheld} images withheld
+                </small>
+                <Preview entry={{ ...draft, ...publicCopy(draft) }} />
+              </div>
             )}
           </div>
         </section>
@@ -560,7 +666,9 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
                   Answer format
                   <select
                     value={draft.mode}
-                    onChange={(e) => update({ mode: e.target.value as Entry["mode"] })}
+                    onChange={(e) =>
+                      update({ mode: e.target.value as Entry["mode"] })
+                    }
                   >
                     <option value="answer">Direct answer</option>
                     <option value="steps">All steps</option>
@@ -568,7 +676,10 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
                   </select>
                 </label>
               </div>
-              <ProductScope ids={draft.products} onChange={(products) => update({ products })} />
+              <ProductScope
+                ids={draft.products}
+                onChange={(products) => update({ products })}
+              />
               <label className="ua-field">
                 Summary or answer
                 <textarea
@@ -578,6 +689,31 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
                   onChange={(e) => update({ summary: e.target.value })}
                 />
               </label>
+              {draft.reference && (
+                <label className="ua-field">
+                  Customer guidance
+                  <select
+                    value={draft.reference}
+                    onChange={(e) =>
+                      update({
+                        reference:
+                          e.target.value === "unverified"
+                            ? "unverified"
+                            : undefined,
+                        quality: undefined,
+                      })
+                    }
+                  >
+                    {draft.reference === "empty" && (
+                      <option value="empty">Source missing</option>
+                    )}
+                    <option value="unverified">
+                      Reference only · not verified
+                    </option>
+                    <option value="">Verified for customer use</option>
+                  </select>
+                </label>
+              )}
               <label className="ua-field">
                 Safety note
                 <textarea
@@ -618,7 +754,9 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
               <Button
                 disabled={uploading || draft.steps.length >= 60}
                 icon={Plus}
-                onClick={() => update({ steps: [...draft.steps, { title: "", body: "" }] })}
+                onClick={() =>
+                  update({ steps: [...draft.steps, { title: "", body: "" }] })
+                }
               >
                 Add step
               </Button>
@@ -635,7 +773,9 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
                   setChanged(true);
                   setDraft((d) => ({
                     ...d,
-                    steps: d.steps.map((s, index) => (i === index ? { ...s, ...patch } : s)),
+                    steps: d.steps.map((s, index) =>
+                      i === index ? { ...s, ...patch } : s,
+                    ),
                   }));
                 }}
                 move={(by) => moveStep(i, by)}

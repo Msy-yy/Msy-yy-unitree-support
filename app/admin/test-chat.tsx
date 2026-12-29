@@ -46,6 +46,8 @@ function simulationGuide(entry: Entry): Guide {
     id,
     version,
     title,
+    figures: entry.figures,
+    reference: entry.reference,
     products: [...products],
     summary,
     keywords: [...keywords],

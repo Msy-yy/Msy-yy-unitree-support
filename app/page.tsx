@@ -21,24 +21,23 @@ import {
   CircleAlert,
   CircleCheck,
   CircleHelp,
-  Copy,
   FileUp,
   Headphones,
   ImagePlus,
   LoaderCircle,
   LogOut,
-  Mail,
-  MessageCircle,
-  MessagesSquare,
   Plus,
   Search,
   ShieldCheck,
   Square,
-  Ticket,
   Wifi,
   X,
   ZoomIn,
+  ZoomOut,
+  ChevronLeft,
 } from "lucide-react";
+import { ContactPanel } from "./support-report";
+import { reportEvent } from "../lib/cases";
 import { api, TEAM_SIGN_IN_REQUIRED } from "../lib/api";
 import { ChatControllerPool } from "../lib/controller";
 import type {
@@ -63,7 +62,46 @@ type Message = {
   reply?: Reply;
   error?: boolean;
 };
-type Article = { guide: Guide; related: Guide[] };
+type Article = {
+  guide: Guide;
+  related: Guide[];
+  step?: number;
+  figure?: number;
+  auto?: boolean;
+  restricted?: boolean;
+};
+function hasPictures(guide: Guide) {
+  return (
+    !!guide.figures?.length ||
+    guide.steps.some((s) => s.image && !s.image.startsWith("/guides/"))
+  );
+}
+function linkedArticle(r: Reply): Article | undefined {
+  const guide = r.guide;
+  if (!guide) return;
+  const step =
+    r.focusStep ?? (guide.mode === "guided" ? r.context.step : undefined);
+  const index = guide.figures?.findIndex(
+    (f) => f.step === step && step !== undefined,
+  );
+  const alarm = r.context.triage;
+  const figure =
+    index !== undefined && index >= 0
+      ? index
+      : alarm &&
+          alarm.phase === "when" &&
+          guide.figures &&
+          guide.figures.length > 1
+        ? 1
+        : 0;
+  return {
+    guide,
+    step,
+    figure,
+    restricted: r.escalated,
+    related: r.escalated ? [] : r.related || [],
+  };
+}
 const errorText = (err: unknown) =>
   err instanceof Error ? err.message : "Unable to connect. Please try again.";
 
@@ -174,97 +212,139 @@ function ProductPicker({
   );
 }
 
-function ContactPanel({
-  catalog,
-  close,
-  summary,
+function ReferenceImage({
+  article,
+  zoom,
 }: {
-  catalog?: Catalog;
-  close: () => void;
-  summary?: string;
+  article: Article;
+  zoom: (src: string) => void;
 }) {
-  const { email, whatsapp, wechat, ticket } = catalog?.contacts ?? {};
-  const [copied, setCopied] = useState(false);
-  const channels = [
-    { icon: Mail, label: "Email", value: email, href: "mailto:" + email },
-    {
-      icon: MessageCircle,
-      label: "WhatsApp",
-      value: whatsapp,
-      href: "https://wa.me/" + whatsapp?.replace(/\D/g, ""),
-    },
-    { icon: MessagesSquare, label: "WeChat", value: wechat },
-    {
-      icon: Ticket,
-      label: "Support ticket",
-      value: ticket ? "Open ticket portal" : "",
-      href: ticket,
-    },
+  const g = article.guide;
+  const pictures = [
+    ...(g.figures || []),
+    ...g.steps.flatMap((s, i) =>
+      s.image && !s.image.startsWith("/guides/")
+        ? [{ image: s.image, caption: s.title, step: i, page: undefined }]
+        : [],
+    ),
   ];
-  return (
-    <Modal title="Contact support" onClose={close}>
+  const associated = pictures.findIndex(
+    (f) => f.step !== undefined && f.step === article.step,
+  );
+  const noMatch =
+    article.step !== undefined &&
+    associated < 0 &&
+    pictures.every((f) => f.step !== undefined);
+  const [at, setAt] = useState(
+    noMatch ? -1 : Math.max(0, associated, article.figure || 0),
+  );
+  const [missing, setMissing] = useState("");
+  if (!pictures.length) return null;
+  if (at < 0)
+    return (
       <p>
-        {channels.some((c) => c.value)
-          ? "Choose an available channel. Nothing is sent automatically."
-          : "Contact channels are not connected yet."}
+        No illustration is linked to this step.{" "}
+        <button className="text-link" onClick={() => setAt(0)}>
+          Browse guide images
+        </button>
       </p>
-      {summary && (
-        <div className="step-card">
-          <b>Support summary</b>
-          <p>{summary}</p>
-          <small>
-            Include any existing alert text or screenshot when contacting
-            support.
-          </small>
-        </div>
+    );
+  const f = pictures[at] || pictures[0];
+  return (
+    <figure className="sop-art">
+      {missing === f.image ? (
+        <p role="status">This image is unavailable. See the text below.</p>
+      ) : (
+        <button
+          className="guide-img"
+          aria-label={"Enlarge " + f.caption}
+          onClick={() => zoom(f.image)}
+        >
+          <img
+            src={f.image}
+            alt={f.caption}
+            onError={() => setMissing(f.image)}
+          />
+          <ZoomIn size={17} />
+        </button>
       )}
-      <div className="contact-list">
-        {channels.map(({ label, value, href, icon: Icon }) => {
-          const row = (
-            <>
-              <span className="icon-tile">
-                <Icon size={21} />
-              </span>
-              <span>
-                {label}
-                <small>{value || "Not connected"}</small>
-              </span>
-            </>
-          );
-          if (!value)
-            return (
-              <div key={label} aria-disabled="true">
-                {row}
-              </div>
-            );
-          if (href)
-            return (
-              <a
-                key={label}
-                href={href}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {row}
-                <ArrowUpRight size={18} />
-              </a>
-            );
-          return (
+      <figcaption>
+        <span>
+          {f.step !== undefined && f.step !== article.step && (
+            <b>Step {f.step + 1} · </b>
+          )}
+          {f.caption}
+          {f.page && <b> · p. {f.page}</b>}
+        </span>
+        {pictures.length > 1 && (
+          <div className="art-controls">
             <button
-              key={label}
-              onClick={async () => {
-                await navigator.clipboard.writeText(value);
-                setCopied(true);
-              }}
+              aria-label="Previous illustration"
+              onClick={() =>
+                setAt((at + pictures.length - 1) % pictures.length)
+              }
             >
-              {row}
-              {copied ? <Check size={17} /> : <Copy size={17} />}
+              <ChevronLeft size={16} />
             </button>
-          );
-        })}
+            <span aria-live="polite">
+              {at + 1} / {pictures.length}
+            </span>
+            <button
+              aria-label="Next illustration"
+              onClick={() => setAt((at + 1) % pictures.length)}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+function PictureViewer({ src, close }: { src: string; close: () => void }) {
+  const [scale, setScale] = useState(1);
+  return (
+    <Modal title="Image preview" wide onClose={close}>
+      <div className="art-controls zoom-tools">
+        <button
+          aria-label="Zoom out"
+          disabled={scale <= 0.5}
+          onClick={() => setScale(scale - 0.25)}
+        >
+          <ZoomOut size={18} />
+        </button>
+        <button aria-label="Reset zoom" onClick={() => setScale(1)}>
+          {scale * 100}%
+        </button>
+        <button
+          aria-label="Zoom in"
+          disabled={scale >= 4}
+          onClick={() => setScale(scale + 0.25)}
+        >
+          <ZoomIn size={18} />
+        </button>
+      </div>
+      <div className="zoom-frame">
+        <img
+          src={src}
+          alt="Enlarged reference"
+          style={{ width: scale * 100 + "%" }}
+        />
       </div>
     </Modal>
   );
+}
+function ReferenceNote({ g }: { g: Guide }) {
+  if (!g.reference) return null;
+  const label =
+    g.reference === "empty"
+      ? "Index only · No instructions in the source"
+      : g.quality === "conflict"
+        ? "Conflicting sources · Check your exact version"
+        : g.quality === "safety"
+          ? "Service reference · No self-repair procedure"
+          : "Reference only · Verification pending";
+  return <span className="source-status">{label}</span>;
 }
 
 function Warning({ text }: { text?: string }) {
@@ -293,7 +373,6 @@ function GuidePanel({
   team,
   products,
   onGuide,
-  contact,
   close,
   zoom,
 }: {
@@ -301,16 +380,15 @@ function GuidePanel({
   team?: boolean;
   products: Product[];
   onGuide: (id: string) => void;
-  contact: () => void;
   close: () => void;
   zoom: (src: string) => void;
 }) {
   const { guide: g, related } = article;
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    title.current?.focus();
+    if (!article.auto) title.current?.focus();
     title.current?.closest("aside")?.scrollTo({ top: 0 });
-  }, [g.id]);
+  }, [g.id, article.auto]);
   return (
     <aside className="guide" aria-label="Full guide">
       <div className="guide-top">
@@ -334,6 +412,8 @@ function GuidePanel({
           : "All models"}{" "}
         <span>Version {g.version}</span>
       </div>
+      <ReferenceNote g={g} />
+      <ReferenceImage article={article} zoom={zoom} />
       <p>{g.summary}</p>
       {g.citation && (
         <a
@@ -346,34 +426,53 @@ function GuidePanel({
         </a>
       )}
       <Warning text={g.warning} />
-      <ol>
-        {g.steps.map((s, i) => (
-          <li key={i}>
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
-            {s.image && (
-              <button
-                className="guide-img"
-                onClick={() => zoom(s.image!)}
-                aria-label={"Enlarge " + s.title}
-              >
-                <img src={s.image} alt={s.title} />
-                <ZoomIn size={16} />
-              </button>
-            )}
-            {s.check && (
-              <div className="sup-check">
-                <CircleCheck size={16} />
-                {s.check}
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      {!team && (
-        <button className="primary" onClick={contact}>
-          <Headphones size={17} /> Contact support
-        </button>
+      {article.step !== undefined &&
+        g.steps[article.step] &&
+        article.step > 0 && (
+          <div className="active-reference">
+            <small>
+              Current step · {article.step + 1} of {g.steps.length}
+            </small>
+            <h3>{g.steps[article.step].title}</h3>
+            <p>{g.steps[article.step].body}</p>
+            <button
+              className="text-link"
+              onClick={(e) =>
+                e.currentTarget
+                  .closest("aside")
+                  ?.querySelector("ol")
+                  ?.scrollIntoView({ block: "start" })
+              }
+            >
+              View all steps
+            </button>
+          </div>
+        )}
+      {g.steps.length > 0 && (
+        <ol>
+          {g.steps.map((s, i) => (
+            <li key={i} aria-current={article.step === i ? "step" : undefined}>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+              {s.image?.startsWith("/guides/") && (
+                <button
+                  className="guide-img"
+                  onClick={() => zoom(s.image!)}
+                  aria-label={"Enlarge " + s.title}
+                >
+                  <img src={s.image} alt={s.title} />
+                  <ZoomIn size={16} />
+                </button>
+              )}
+              {s.check && (
+                <div className="sup-check">
+                  <CircleCheck size={16} />
+                  {s.check}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
       )}
       {related.length > 0 && (
         <section className="more-guides">
@@ -556,6 +655,29 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   >(null);
   const [session, setSession] = useState<Message[]>([]);
   const [product, setProduct] = useState<string>();
+  const [caseId, setCaseId] = useState(() => crypto.randomUUID());
+  const lastReply = useRef<Reply | undefined>(undefined);
+  const completed = useRef(false);
+  const silent = !!catalog.team || !catalog.live;
+  useEffect(() => {
+    if (silent) return;
+    function leave() {
+      if (lastReply.current && !completed.current)
+        void reportEvent(caseId, lastReply.current, "leave");
+    }
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, [caseId, silent]);
+  function newCase() {
+    if (!silent && lastReply.current && !completed.current)
+      void reportEvent(caseId, lastReply.current, "leave");
+    lastReply.current = undefined;
+    completed.current = false;
+    const id = crypto.randomUUID();
+    setCaseId(id);
+    return id;
+  }
+  const dismissed = useRef("");
   const [ctx, setCtx] = useState<Context>({});
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -585,6 +707,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setModal("image");
   };
   const closeGuide = useCallback(() => {
+    dismissed.current = article?.guide.id || "";
     guideId.current++;
     setArticle(undefined);
     setOpening(false);
@@ -595,7 +718,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         ? lastGuideButton.current.focus()
         : field.current?.focus(),
     );
-  }, []);
+  }, [article]);
   const openGuide = useCallback(async (id: string, p?: string) => {
     const run = ++guideId.current;
     setOpening(true);
@@ -686,6 +809,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     if (photo.current) photo.current.value = "";
   }
   function reset() {
+    newCase();
     serial.current++;
     ChatControllerPool.stopAll();
     clearPhoto();
@@ -746,7 +870,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     }
     setNotice("");
     setBusy(true);
-    if (article) closeGuide();
+    guideId.current++;
+    setOpening(false);
     const message = { text: input, picture: image };
     setSession((items) => [...items, message]);
     try {
@@ -763,6 +888,43 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         controller.signal,
       );
       if (String(serial.current) !== id) return;
+      const prior = lastReply.current;
+      const changed =
+        !!prior &&
+        !action &&
+        !ctx.triage &&
+        !!result.guide &&
+        !!prior.guide &&
+        prior.guide.id !== result.guide.id &&
+        !result.caseSummary &&
+        !prior.options?.length;
+      const eventId = changed || completed.current ? newCase() : caseId;
+      const solved =
+        result.kind === "solved" &&
+        (action === "solved" ||
+          /^(solved|resolved|fixed|it worked|that worked)$/i.test(input));
+      if (!silent)
+        void reportEvent(
+          eventId,
+          solved ? prior || result : result,
+          solved ? "solved" : "turn",
+          undefined,
+          input,
+        );
+      lastReply.current = result;
+      completed.current = solved;
+      const linked = linkedArticle(result);
+      if (!linked || dismissed.current !== linked.guide.id)
+        dismissed.current = "";
+      if (
+        linked &&
+        matchMedia("(min-width:1024px)").matches &&
+        !dismissed.current &&
+        (hasPictures(linked.guide) || linked.step !== undefined || article)
+      ) {
+        lastGuideButton.current = null;
+        setArticle({ ...linked, auto: true });
+      } else setArticle(undefined);
       setCtx(result.context);
       setProduct(result.context.product);
       setSession((items) => [
@@ -791,7 +953,10 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       setProduct(id);
       setCtx({ product: id });
       if (article) closeGuide();
-      if (session.length) setSession([]);
+      if (session.length) {
+        newCase();
+        setSession([]);
+      }
     }
     field.current?.focus();
   }
@@ -1033,7 +1198,16 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                         </div>
                       </div>
                     );
-                  const step = g?.mode === "guided" ? g.steps[idx] : undefined;
+                  const step =
+                    g && (r.kind === "guided" || r.kind === "steps")
+                      ? g.steps[idx]
+                      : undefined;
+                  const duplicate =
+                    !!g?.warning &&
+                    session[i - 2]?.reply?.guide?.id === g.id &&
+                    session[i - 2]?.reply?.guide?.warning === g.warning;
+                  const open = article?.guide.id === g?.id && active;
+                  const linked = linkedArticle(r);
                   return (
                     <div
                       className="from-support"
@@ -1047,7 +1221,10 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                         Support
                       </div>
                       <p>{m.text}</p>
-                      {r.escalated && <Warning text={g?.warning} />}
+                      {g?.reference && <ReferenceNote g={g} />}
+                      {r.escalated && !duplicate && (
+                        <Warning text={g?.warning} />
+                      )}
                       {active && r.options && (
                         <div className="replies">
                           {r.options.map((o) => (
@@ -1062,12 +1239,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                           ))}
                         </div>
                       )}
-                      {(r.kind === "contact" ||
-                        r.escalated ||
-                        (g &&
-                          /\b(?:support|service team|service center|after-sales)\b/i.test(
-                            g.summary + " " + (g.warning || ""),
-                          ))) && (
+                      {active && r.kind === "contact" && (
                         <button
                           className="primary"
                           onClick={() => showModal("contact")}
@@ -1086,7 +1258,9 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                         )}
                       {g && (
                         <>
-                          {!r.escalated && <Warning text={g.warning} />}
+                          {!r.escalated && !duplicate && (
+                            <Warning text={g.warning} />
+                          )}
                           {step && (
                             <section className="step-card">
                               <span>
@@ -1102,26 +1276,29 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                               </div>
                               <h3>{step.title}</h3>
                               <p>{step.body}</p>
-                              {active && step.image && (
-                                <button
-                                  className="guide-img"
-                                  onClick={() => zoom(step.image!)}
-                                >
-                                  <img src={step.image} alt={step.title} />
-                                  <ZoomIn size={16} />
-                                </button>
-                              )}
+                              {active &&
+                                step.image &&
+                                (!step.image.startsWith("/guides/") ||
+                                  !hasPictures(g)) && (
+                                  <button
+                                    className="guide-img"
+                                    onClick={() => zoom(step.image!)}
+                                  >
+                                    <img src={step.image} alt={step.title} />
+                                    <ZoomIn size={16} />
+                                  </button>
+                                )}
                               {step.check && <b>{step.check}</b>}
                             </section>
                           )}
-                          {r.kind === "steps" && (
+                          {r.kind === "steps" && !step && (
                             <ol className="quick-steps">
                               {g.steps.map((s, n) => (
                                 <li key={n}>{s.body}</li>
                               ))}
                             </ol>
                           )}
-                          {r.escalated ? (
+                          {r.escalated && (!hasPictures(g) || !active) ? (
                             <small>
                               {g.title} · v{g.version}
                             </small>
@@ -1130,13 +1307,23 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                               className="guide-link"
                               onClick={(e) => {
                                 lastGuideButton.current = e.currentTarget;
-                                void openGuide(g.id, r.context.product);
+                                if (linked && active) {
+                                  dismissed.current = "";
+                                  setArticle({ ...linked, auto: false });
+                                } else if (!r.escalated)
+                                  void openGuide(g.id, r.context.product);
                               }}
                             >
                               <BookOpen size={19} />
                               <span>
                                 {g.title}
-                                <small>View full guide</small>
+                                <small>
+                                  {open
+                                    ? "Showing in the guide panel"
+                                    : hasPictures(g)
+                                      ? "View original images and guide"
+                                      : "View full guide"}
+                                </small>
                               </span>
                               <ArrowRight size={18} />
                             </button>
@@ -1202,12 +1389,16 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           </div>
           {article && (
             <GuidePanel
-              key={article.guide.id}
+              key={[
+                article.guide.id,
+                article.guide.version,
+                article.step,
+                article.figure,
+              ].join(":")}
               article={article}
               team={catalog.team}
               close={closeGuide}
               products={products}
-              contact={() => showModal("contact")}
               onGuide={(id) => void openGuide(id, product)}
               zoom={zoom}
             />
@@ -1249,14 +1440,18 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         <ContactPanel
           catalog={catalog}
           close={close}
-          summary={session.at(-1)?.reply?.caseSummary}
+          session={session}
+          product={product}
+          guide={article?.guide || session.at(-1)?.reply?.guide}
+          caseId={caseId}
+          onHandoff={(channel) => {
+            if (!silent)
+              void reportEvent(caseId, lastReply.current, "handoff", channel);
+            completed.current = true;
+          }}
         />
       )}
-      {modal === "image" && (
-        <Modal title="Image preview" wide onClose={close}>
-          <img className="zoomed" src={zoomed} alt="Enlarged reference" />
-        </Modal>
-      )}
+      {modal === "image" && <PictureViewer src={zoomed} close={close} />}
       {modal === "privacy" && (
         <Modal title="Privacy and support" onClose={close}>
           {catalog.team && <DraftNotice />}
@@ -1272,7 +1467,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
             refresh.{" "}
             {catalog.team
               ? "Test questions do not create customer issues. Sign out when you finish."
-              : "Unresolved issues may be logged as redacted summaries for review."}
+              : "We count anonymous outcomes and guide gaps. Support PDFs are prepared on your device. If you select a contact method and agree to save a reviewed summary, we retain that summary for the period shown at confirmation. Images and chat transcripts are excluded from that record."}
           </p>
           {catalog?.aiText && (
             <p>

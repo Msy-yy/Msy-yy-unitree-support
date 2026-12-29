@@ -9,9 +9,19 @@ export type Step = {
   title: string;
   body: string;
   image?: string;
+  imageReviewed?: boolean;
   check?: string;
 };
+export type Figure = {
+  step?: number;
+  image: string;
+  caption: string;
+  page?: number;
+};
 export type Guide = {
+  figures?: Figure[];
+  quality?: "conflict" | "missing" | "safety" | "pending";
+  reference?: "unverified" | "empty";
   id: string;
   citation?: string;
   version: number;
@@ -28,6 +38,7 @@ export type Guide = {
 export type Entry = Guide & {
   source: string;
   sourceName: string;
+  withheldFigures?: number;
   sourceUrl?: string;
   reviewNotes?: string[];
   section: string;
@@ -82,6 +93,7 @@ export type AdminState = {
   storage: string;
 };
 export type Catalog = {
+  retentionDays?: number;
   team?: boolean;
   products: Product[];
   contacts: Contacts;
@@ -130,6 +142,7 @@ export type Turn = {
 };
 export type Reply = {
   escalated?: boolean;
+  focusStep?: number;
   caseSummary?: string;
   kind: "answer" | "steps" | "guided" | "clarify" | "contact" | "solved";
   message: string;

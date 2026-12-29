@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { putIllustration } from "./persistence";
 import { enrichDrafts, infer, privateSearch } from "../inference";
 import { reply } from "../engine";
 import { prepareSetting, unlockSetting } from "./model-config";
@@ -18,7 +20,8 @@ import {
 } from "./workspace";
 
 function assertAdmin(state: Workspace, token: string) {
-  if (state.revoked[digest(token)]) throw new SupportError("Please sign in again.", 401);
+  if (state.revoked[digest(token)])
+    throw new SupportError("Please sign in again.", 401);
 }
 
 function trace(state: Workspace, action: string, detail: string) {
@@ -45,14 +48,25 @@ export async function logout(token: string) {
 }
 
 function conflict(): never {
-  throw new SupportError("This revision has changed. Reload the workspace before continuing.", 409);
+  throw new SupportError(
+    "This revision has changed. Reload the workspace before continuing.",
+    409,
+  );
 }
 
-function verifyProductLinks(state: Workspace, entry: Entry, checkActive = false) {
-  const ids = new Set(state.products.filter((p) => !checkActive || p.active).map((p) => p.id));
+function verifyProductLinks(
+  state: Workspace,
+  entry: Entry,
+  checkActive = false,
+) {
+  const ids = new Set(
+    state.products.filter((p) => !checkActive || p.active).map((p) => p.id),
+  );
   if (entry.products.some((id) => !ids.has(id))) {
     throw new SupportError(
-      checkActive ? "Choose active products before publishing." : "Select a known product.",
+      checkActive
+        ? "Choose active products before publishing."
+        : "Select a known product.",
     );
   }
 }
@@ -60,13 +74,17 @@ function verifyProductLinks(state: Workspace, entry: Entry, checkActive = false)
 function readyForReview(state: Workspace, entry: Entry) {
   verifyProductLinks(state, entry);
   if (!entry.title || !entry.summary || !entry.sourceName || !entry.section) {
-    throw new SupportError("Add a title, summary, source name and section before review.");
+    throw new SupportError(
+      "Add a title, summary, source name and section before review.",
+    );
   }
   if (
     (entry.mode !== "answer" && !entry.steps.length) ||
     entry.steps.some((s) => !s.title || !s.body)
   ) {
-    throw new SupportError("Complete the step titles and instructions before review.");
+    throw new SupportError(
+      "Complete the step titles and instructions before review.",
+    );
   }
 }
 
@@ -91,18 +109,26 @@ function saveRevision(state: Workspace, incoming: Entry) {
   return entry;
 }
 
-function editReleases(state: Workspace, action: "review" | "publish" | "withdraw", data: unknown) {
+function editReleases(
+  state: Workspace,
+  action: "review" | "publish" | "withdraw",
+  data: unknown,
+) {
   const { ids, versions } = parse(schema[action], data);
   const changes = [...new Set(ids)].map((id) => {
     const entry = state.entries.find((e) => e.id === id);
     if (!entry || (versions && versions[id] !== entry.version)) conflict();
     if (action === "review") {
       if (entry.status === "published")
-        throw new SupportError("Save a new draft before reviewing a published entry.");
+        throw new SupportError(
+          "Save a new draft before reviewing a published entry.",
+        );
       readyForReview(state, entry);
     } else if (action === "publish") {
       if (entry.visibility !== "public" || entry.status !== "reviewed") {
-        throw new SupportError("Only reviewed public entries can be published.");
+        throw new SupportError(
+          "Only reviewed public entries can be published.",
+        );
       }
       readyForReview(state, entry);
       verifyProductLinks(state, entry, true);
@@ -131,15 +157,25 @@ function editReleases(state: Workspace, action: "review" | "publish" | "withdraw
 
 function saveProduct(state: Workspace, product: Product) {
   const keys = (item: Product) =>
-    [item.name, item.id, ...item.aliases].map((s) => s.toLowerCase().replace(/[\s_-]+/g, ""));
+    [item.name, item.id, ...item.aliases].map((s) =>
+      s.toLowerCase().replace(/[\s_-]+/g, ""),
+    );
   const aliases = new Set(keys(product));
-  if (state.products.some((p) => p.id !== product.id && keys(p).some((s) => aliases.has(s)))) {
+  if (
+    state.products.some(
+      (p) => p.id !== product.id && keys(p).some((s) => aliases.has(s)),
+    )
+  ) {
     throw new SupportError("A product name or alias is already in use.");
   }
   const index = state.products.findIndex((p) => p.id === product.id);
   if (index === -1) state.products.push(product);
   else state.products[index] = product;
-  trace(state, "Product saved", product.name + (product.active ? " · enabled" : " · disabled"));
+  trace(
+    state,
+    "Product saved",
+    product.name + (product.active ? " · enabled" : " · disabled"),
+  );
 }
 
 function apply(state: Workspace, op: string, data: unknown) {
@@ -148,10 +184,45 @@ function apply(state: Workspace, op: string, data: unknown) {
       const { entries } = parse(schema.import, data);
       for (const entry of entries) {
         if (state.entries.some((e) => e.id === entry.id))
-          throw new SupportError("An imported ID already exists. Choose fresh identifiers.", 409);
+          throw new SupportError(
+            "An imported ID already exists. Choose fresh identifiers.",
+            409,
+          );
         saveRevision(state, entry);
       }
       trace(state, "Drafts imported", entries.length + " draft(s)");
+      break;
+    }
+    case "stageGuides": {
+      // Stage a release against exact revision numbers. The public snapshot
+      // remains active until a separate review and publication both succeed.
+      const { entries } = parse(schema.stageGuides, data);
+      const ids = new Set<string>();
+      for (const incoming of entries) {
+        const prior = state.entries.find((e) => e.id === incoming.id);
+        if (
+          !prior ||
+          ids.has(incoming.id) ||
+          prior.version !== incoming.version ||
+          prior.status === "withdrawn" ||
+          incoming.visibility !== "public"
+        )
+          conflict();
+        ids.add(incoming.id);
+        const staged = saveRevision(state, {
+          ...incoming,
+          source: prior.source,
+          sourceName: prior.sourceName,
+          section: prior.section,
+          reviewNotes: prior.reviewNotes,
+        });
+        readyForReview(state, staged);
+      }
+      trace(
+        state,
+        "Guide revisions prepared",
+        entries.length + " drafts awaiting review",
+      );
       break;
     }
     case "stageRevisions": {
@@ -179,12 +250,20 @@ function apply(state: Workspace, op: string, data: unknown) {
         });
         readyForReview(state, revision);
       }
-      trace(state, "Public drafts prepared", entries.length + " revisions awaiting review");
+      trace(
+        state,
+        "Public drafts prepared",
+        entries.length + " revisions awaiting review",
+      );
       break;
     }
     case "save": {
       const entry = saveRevision(state, parse(schema.save, data).entry);
-      trace(state, "Draft saved", entry.id + " v" + entry.version + " · " + entry.visibility);
+      trace(
+        state,
+        "Draft saved",
+        entry.id + " v" + entry.version + " · " + entry.visibility,
+      );
       break;
     }
     case "review":
@@ -195,11 +274,17 @@ function apply(state: Workspace, op: string, data: unknown) {
     case "rollback": {
       const { id, version } = parse(schema.rollback, data);
       const entry = state.entries.find((e) => e.id === id);
-      const from = state.history.find((e) => e.id === id && e.version === version);
+      const from = state.history.find(
+        (e) => e.id === id && e.version === version,
+      );
       if (!entry || !from) throw new SupportError("Revision not found.", 404);
       // Restoration is never an implicit publication.
       const restored = saveRevision(state, { ...from, version: entry.version });
-      trace(state, "Revision restored as draft", id + " v" + version + " → v" + restored.version);
+      trace(
+        state,
+        "Revision restored as draft",
+        id + " v" + version + " → v" + restored.version,
+      );
       break;
     }
     case "contacts":
@@ -210,7 +295,10 @@ function apply(state: Workspace, op: string, data: unknown) {
       saveProduct(state, parse(schema.product, data).product);
       break;
     case "models":
-      state.settings = saveSettings(state.settings, parse(schema.models, data).settings);
+      state.settings = saveSettings(
+        state.settings,
+        parse(schema.models, data).settings,
+      );
       trace(state, "Model settings updated", "Credentials hidden");
       break;
     case "issue": {
@@ -227,12 +315,32 @@ function apply(state: Workspace, op: string, data: unknown) {
   }
 }
 
-export async function administrativeOperation(op: string, data: unknown, token: string) {
+export async function administrativeOperation(
+  op: string,
+  data: unknown,
+  token: string,
+) {
+  if (op === "storeFigures") {
+    const snapshot = await loadWorkspace();
+    assertAdmin(snapshot, token);
+    const { images } = parse(schema.storeFigures, data);
+    // Immutable originals stay private until a published revision references them.
+    const paths: string[] = [];
+    for (const img of images) {
+      const bytes = Buffer.from(img.slice(img.indexOf(",") + 1), "base64");
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      await putIllustration(hash, bytes);
+      paths.push("/api/support/media/" + hash);
+    }
+    return { paths };
+  }
   if (op === "revision") {
     const snapshot = await loadWorkspace();
     assertAdmin(snapshot, token);
     const { id, version } = parse(schema.rollback, data);
-    const revision = snapshot.history.find((item) => item.id === id && item.version === version);
+    const revision = snapshot.history.find(
+      (item) => item.id === id && item.version === version,
+    );
     if (!revision) throw new SupportError("Revision not found.", 404);
     return revision;
   }
@@ -241,7 +349,10 @@ export async function administrativeOperation(op: string, data: unknown, token: 
     assertAdmin(snapshot, token);
     if (op === "testModel") {
       const { role, setting } = parse(schema.testModel, data);
-      const prepared = prepareSetting(role, snapshot.settings[role], { ...setting, enabled: true });
+      const prepared = prepareSetting(role, snapshot.settings[role], {
+        ...setting,
+        enabled: true,
+      });
       return probe(role, unlockSetting(role, prepared));
     }
     const request = parse(schema.testTurn, data);
@@ -264,7 +375,10 @@ export async function administrativeOperation(op: string, data: unknown, token: 
     const fresh = await loadWorkspace();
     assertAdmin(fresh, token);
     const current = corpus(fresh);
-    return { reply: reply(input, current.products, current.guides), diagnostics };
+    return {
+      reply: reply(input, current.products, current.guides),
+      diagnostics,
+    };
   }
   if (op === "admin" || (op === "import" && process.env.AI_IMPORT === "1")) {
     const snapshot = await loadWorkspace();
@@ -285,8 +399,16 @@ export async function administrativeOperation(op: string, data: unknown, token: 
     // Bound preview responses to the deployment transport limit. Reserve room
     // for issues and audit data to avoid locking administrators out.
     if (
-      ["save", "import", "stageRevisions", "rollback", "product"].includes(op) &&
-      Buffer.byteLength(JSON.stringify({ ...view, audit: [], issues: [] })) > 3_400_000
+      [
+        "save",
+        "import",
+        "stageGuides",
+        "stageRevisions",
+        "rollback",
+        "product",
+      ].includes(op) &&
+      Buffer.byteLength(JSON.stringify({ ...view, audit: [], issues: [] })) >
+        3_400_000
     ) {
       throw new SupportError(
         "Preview workspace capacity reached. Use smaller images or fewer entries.",

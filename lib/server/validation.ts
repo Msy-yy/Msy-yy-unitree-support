@@ -44,6 +44,7 @@ function image(value: string) {
 }
 
 const step = z.object({
+  imageReviewed: z.boolean().optional(),
   title: z.string().trim().max(180),
   body: z.string().trim().max(8000),
   check: z.string().trim().max(1000).optional(),
@@ -63,6 +64,20 @@ const step = z.object({
     .optional(),
 });
 const entry = z.object({
+  withheldFigures: z.number().int().min(0).max(10000).optional(),
+  quality: z.enum(["conflict", "missing", "safety", "pending"]).optional(),
+  figures: z
+    .array(
+      z.strictObject({
+        image: z.string().regex(/^\/api\/support\/media\/[0-9a-f]{64}$/),
+        caption: z.string().trim().min(1).max(200),
+        page: positive.max(5000).optional(),
+        step: z.int().min(0).max(59).optional(),
+      }),
+    )
+    .max(24)
+    .optional(),
+  reference: z.enum(["unverified", "empty"]).optional(),
   id,
   version: z.number().int().nonnegative(),
   title: z.string().trim().max(180),
@@ -170,6 +185,10 @@ export const schema = {
       "Enter a question or select an option.",
     ),
   guide: z.object({ id, product: id.optional() }),
+  storeFigures: z.strictObject({
+    images: z.array(z.string().max(3_650_000).refine(image)).min(1).max(40),
+  }),
+  stageGuides: z.strictObject({ entries: z.array(entry).min(1).max(100) }),
   import: z.object({ entries: z.array(entry).min(1).max(50) }),
   save: z.object({ entry }),
   stageRevisions: z.object({

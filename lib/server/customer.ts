@@ -1,3 +1,4 @@
+import { retentionDays } from "./case-store";
 import { randomUUID } from "node:crypto";
 import { reply, relatedGuides } from "../engine";
 import { infer } from "../inference";
@@ -37,6 +38,9 @@ export async function catalog(): Promise<Catalog> {
       state.settings.rerank,
     ].some(active),
     live: isLive,
+    retentionDays: isLive
+      ? await retentionDays().catch(() => undefined)
+      : undefined,
     topics: [...new Set([...prompts, ...titles])].slice(0, 3),
   };
 }
@@ -150,9 +154,7 @@ export async function customerTurn(input: Turn, session: string) {
     ? released(await loadWorkspace())
     : { products, guides };
   const result = reply(request, after.products, after.guides);
-  const track = (r: Reply) =>
-    r.kind === "contact" ||
-    (r.escalated && r.reason === "Safety concern" && !input.context?.triage);
+  const track = (r: Reply) => r.kind === "contact";
   if (!track(result)) return result;
   return updateWorkspace((state) => {
     const current = released(state);
