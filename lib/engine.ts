@@ -512,24 +512,54 @@ function issueMatches(text: string, guides: Guide[]) {
   }
 }
 
+// Normalization turns XQ-103 into "xq 103". Only accept a plain number
+// on its own or after a recognized error label. A second code or a physical
+// unit makes that interpretation unsafe, even for a registered number.
+function explicitNumber(text: string, number: string) {
+  const tokens = text.split(" ");
+  const index = tokens.indexOf(number);
+  if (index < 0) return false;
+  if (
+    index > 0 &&
+    !/^(?:code|codes|err|error|errors|alarm|fault|warning|failed|number|no|is|got|shows?|says?|reads?|reports?|displays?|see|sdk2?)$/.test(
+      tokens[index - 1],
+    )
+  )
+    return false;
+  if (
+    /^(?:v|mv|volts?|watts?|w|a|ma|amps?|c|f|degrees?|hz|rpm|mbps|kbps|percent|ms|seconds?|minutes?|mm|cm|kg|nm|times|motors?|joints?|[0-9]+)$/.test(
+      tokens[index + 1] || "",
+    )
+  )
+    return false;
+  const other = tokens.filter((_, i) => i !== index).join(" ");
+  return !unknownCode(other);
+}
+
 function candidates(text: string, guides: Guide[]) {
   // An explicit code outranks wording. Never silently reinterpret an unknown code
   // as a request for a generic procedure for the same product.
   const codeText = text.replace(/\b([a-z]+) (\d{2,})\b/g, "$1$2");
   const coded = guides.filter((g) =>
-    g.codes.some(
-      (c) =>
-        phrase(text, normalize(c)) ||
-        phrase(codeText, normalize(c).replace(/ /g, "")),
-    ),
+    g.codes.some((c) => {
+      const code = normalize(c);
+      if (!code) return false;
+      if (/^\d+$/.test(code)) return explicitNumber(text, code);
+      for (const form of new Set([code, code.replace(/ /g, "")])) {
+        if (phrase(text, form))
+          return !unknownCode(
+            (" " + text + " ").replace(" " + form + " ", " ").trim(),
+          );
+      }
+      return (
+        phrase(codeText, code.replace(/ /g, "")) &&
+        !unknownCode(codeText.replace(code.replace(/ /g, ""), ""))
+      );
+    }),
   );
   if (coded.length) return coded;
   const sdkError = text.match(/\b(3102|3104|3203)\b/);
-  if (
-    sdkError &&
-    /\bsdk2?\b/.test(text) &&
-    !unknownCode(text.replace(sdkError[1], "").replace(/\berror code\b/g, ""))
-  ) {
+  if (sdkError && /\bsdk2?\b/.test(text) && explicitNumber(text, sdkError[1])) {
     return guides.filter(
       (g) =>
         g.id.startsWith("hc-") &&

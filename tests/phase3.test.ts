@@ -184,3 +184,39 @@ test("an ambiguous hip click is not diagnosed as a waist fault", () => {
   assert.match(result.message, /separate assemblies/);
   assert.equal(result.options?.[0].label, "Waist clicking");
 });
+test("a partial code, unrecognized prefix or second fault cannot trigger a numeric guide", () => {
+  const network: Guide = {
+    ...map,
+    id: "network",
+    title: "Network errors",
+    codes: ["103"],
+    warning: "",
+    keywords: ["wifi"],
+  };
+  const ask = (text: string) =>
+    reply({ product: "g1", text }, products, [network]);
+  for (const text of [
+    "103",
+    "WiFi setup failed, fault 103",
+    "I see error code 103",
+    "G1 reports 103",
+  ])
+    assert.equal(ask(text).guide?.id, network.id, text);
+  for (const value of [
+    "ZZ‐103",
+    "XQ-103",
+    "XQ_103",
+    "103 and E9911",
+    "103 and 999",
+    "XQ103",
+    "103 V",
+    "103.5",
+    "103 degrees",
+    "ＸＱ－１０３",
+  ])
+    assert.equal(
+      ask("WiFi setup failed, fault " + value).guide,
+      undefined,
+      value,
+    );
+});
