@@ -9,6 +9,7 @@ import {
   FilePlus2,
   FileText,
   Globe2,
+  LibraryBig,
   LockKeyhole,
   Plus,
   Send,
@@ -590,6 +591,10 @@ export function Documents({ upload, filters, setFilters }: LibraryProps & { uplo
         <a className="ua-link ua-back" href="/sample-sops.txt" download>
           <Download size={15} />
           Sample SOPs
+        </a>
+        <a className="ua-btn" href="#collection">
+          <LibraryBig size={16} />
+          Help collection
         </a>
         <a className="ua-btn ua-primary" href="#documents/upload">
           <Upload size={16} />

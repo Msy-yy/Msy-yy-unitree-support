@@ -93,6 +93,12 @@ Send the preview link and team password separately. To end a test, revoke the sh
 
 The workspace stores its versioned text snapshot atomically. The admin workspace returns a revision index. Opening a version loads the selected record through a separate authenticated request. An authenticated maintainer may stage up to 100 existing internal drafts with the `stageRevisions` operation. This preserves source attribution, requires the current version, and never reviews or publishes them. Imported illustrations are stored separately in the database and served with access checks against current releases. Admin lists display at most 100 entries per page. Request bodies are capped at 4 MB, and the workspace snapshot sent to the editor is limited to 3.4 MB before audit and issue data. Move to database-backed pagination before scaling beyond this limit.
 
+## Private Help Center collection
+
+Open `/admin#collection` to search source titles, English topic labels, keywords and original body text. Filter by section, category, product, linked guide or missing source body. A guide editor links back to matching articles. **Download all articles** produces a printable HTML reference with original media links. Keep downloads internal.
+
+The authenticated endpoints under `/api/support/collection` use separate, versioned tables in the existing database. Imports stage up to 50 articles per request and activate a complete manifest in one transaction. Back up `unitree_help_articles` and `unitree_help_versions` with the main database. Source articles do not enter chat, model calls, team testing or public guide results. Review any proposed changes separately in Guides.
+
 ## Matching and privacy
 
 - The server filters live public revisions by active product and matches explicit codes, titles, synonyms and keywords. Ambiguity triggers a question. Unmatched, risky or unsuccessful cases lead to contact options. The handoff queue records topic labels, model, reason, count and time. It excludes transcripts and photos. The issue queue is capped at 300 groups and expires after 90 days of inactivity.

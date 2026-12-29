@@ -234,3 +234,14 @@ export async function writeVectors(batch: { id: string; embedding: Buffer }[]) {
       .run(...batch.flatMap((row) => [row.id, row.embedding]));
   }
 }
+
+// Reuse the connection pool but keep the authenticated reference library
+// outside the workspace document and out of the restricted team database.
+export async function collectionConnection() {
+  if (teamMode) throw new Error("The team snapshot has no collection access.");
+  if (database) {
+    const sql = await remote();
+    return { sql };
+  }
+  return { file: local() };
+}

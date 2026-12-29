@@ -13,6 +13,7 @@ import {
   Files,
   History,
   LayoutDashboard,
+  LibraryBig,
   LoaderCircle,
   LogOut,
   Menu,
@@ -31,11 +32,14 @@ import { Documents, Guides, defaultFilters } from "./library";
 import { GuideEditor } from "./editor";
 import { TestChat } from "./test-chat";
 import { ContactsPage, ModelsPage, ProductsPage } from "./settings";
+import { Collection } from "./collection";
 import "./admin.css";
+import "./collection.css";
 
 const pages = {
   overview: { title: "Overview", icon: LayoutDashboard },
   documents: { title: "Documents", icon: Files },
+  collection: { title: "Help collection", icon: LibraryBig },
   guides: { title: "Guides", icon: BookOpen },
   test: { title: "Test chat", icon: MessagesSquare },
   products: { title: "Products", icon: Package },
@@ -131,6 +135,7 @@ export default function AdminPage() {
     }
     setRoute(value);
   }
+  const [collectionRevision, setCollectionRevision] = useState(0);
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -305,7 +310,10 @@ export default function AdminPage() {
                   aria-label="Refresh data"
                   title="Refresh data"
                   disabled={busy}
-                  onClick={() => commit("admin", {}, "Data refreshed.")}
+                  onClick={async () => {
+                    const fresh = await commit("admin", {}, "Data refreshed.");
+                    if (fresh && page === "collection") setCollectionRevision((n) => n + 1);
+                  }}
                 />
               )}
               <a href="/" target="_blank" rel="noreferrer" className="ua-back">
@@ -313,7 +321,7 @@ export default function AdminPage() {
               </a>
             </div>
           </div>
-          <main className="ua-main" key={route}>
+          <main className="ua-main" key={page === "collection" ? "collection" : route}>
             {error && (
               <div className="ua-page-error">
                 <Notice message={error} />
@@ -321,6 +329,7 @@ export default function AdminPage() {
             )}
             {page === "overview" && <Overview />}
             {page === "test" && <TestChat />}
+            {page === "collection" && <Collection detail={detail} key={collectionRevision} />}
             {page === "documents" && (
               <Documents upload={detail === "upload"} filters={filters} setFilters={setFilters} />
             )}

@@ -59,6 +59,14 @@
 
 网页支持可选中文字的 PDF、DOCX、TXT 和 Markdown。它提取文字，不归档原始文件或自动提取内嵌图片。扫描页应先做文字识别并校对。每份文件最多 120 MB，DOCX 最多 12 MB，PDF 最多 300 页。每批最多 50 节、35 万字符，每节最多 10 万字符。遇到空白页或跨页表格时可分段粘贴。
 
+### 帮助中心合集
+
+登录后打开 **Help collection**（`/admin#collection`），按产品、分类或关键词筛选。支持搜索原文、英文主题和中文关键词。选择 **No source body** 可找到原站只有标题的页面。**Review notes** 会提示缺图、型号冲突等问题。
+
+打开文章后从 **Linked guides** 跳到关联 SOP。在 **Guides** 编辑页的 **Help collection** 也可以反查原文。找不到明确对应项的资料保留在合集内，可用 **No linked guide** 筛选。点击 **Download all articles** 可保存单份 HTML，图片与外部资源需联网查看。
+
+合集仅供管理员查阅。导入和下载不会修改已发布的 SOP，也不会把资料传给模型。要用于客户答复，请核实适用型号、版本和安全条件，再按下方流程更新对应 SOP。数据库备份需包含 `unitree_help_articles` 和 `unitree_help_versions` 两张表。
+
 ### 试问、审核和发布
 
 在 **Test chat** 中先用 **Local · drafts** 验证型号匹配、错误码、追问和转人工。该模式仅在浏览器内匹配，可能返回未经核实的草稿。**AI · private search** 只将测试输入和按需添加的图片交给模型，草稿在站内检索。**AI · published** 按客户可见范围测试。三种模式都不会发布内容或产生客户工单。

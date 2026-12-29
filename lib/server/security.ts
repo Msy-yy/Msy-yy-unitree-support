@@ -78,6 +78,10 @@ export function validateRequest(req: NextRequest) {
   if (req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     throw new SupportError("Expected JSON.", 415);
   }
+  validateOrigin(req);
+}
+
+export function validateOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
   const site = req.headers.get("sec-fetch-site");
   const expected =

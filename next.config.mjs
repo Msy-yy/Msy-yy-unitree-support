@@ -12,6 +12,10 @@ const config = {
   devIndicators: false,
   serverExternalPackages: ["postgres"],
   async headers() {
+    const policy = (images = "") => ({
+      key: "Content-Security-Policy",
+      value: `base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:${images}; worker-src 'self' blob:; font-src 'self' data:`,
+    });
     return [
       {
         source: "/:path*",
@@ -19,11 +23,16 @@ const config = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          {
-            key: "Content-Security-Policy",
-            value:
-              "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; font-src 'self' data:",
-          },
+          policy(),
+        ],
+      },
+      // Only the signed-in reference reader uses the official Help Center CDNs.
+      {
+        source: "/admin",
+        headers: [
+          policy(
+            " https://doc-cdn.unitree.com https://oss-global-cdn.unitree.com",
+          ),
         ],
       },
     ];

@@ -21,6 +21,7 @@ import {
 import type { Entry, Issue, Step } from "../../lib/types";
 import { guidePath, liveVersion, productText, splitTags, useAdmin, useUnsaved } from "./context";
 import { Status, Workflow } from "./library";
+import { LinkedArticles } from "./collection";
 import { Button, dateText, Empty, Header, labelText, Modal, Notice } from "./ui";
 
 function createDraft(issue?: Issue): Entry {
@@ -477,6 +478,7 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
           <div className="ua-pad ua-stack">
             {mode === "source" ? (
               <>
+                {initial && <LinkedArticles guideId={initial.id} />}
                 {draft.reviewNotes?.length ? (
                   <aside className="ua-source-checks">
                     <strong>Check before publishing</strong>
