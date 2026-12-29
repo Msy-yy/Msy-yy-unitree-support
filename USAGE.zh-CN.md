@@ -4,7 +4,7 @@
 
 1.0 版包含 286 个客户可查的英文主题，覆盖 G1、H2、R1、A2 和 A2W。20 个安全事项在技术负责人核实前只提供现象、风险提示和联系支持的指引。待核参数和未获准对外展示的原图未纳入客户版。请从后台 **History** 按需查看原始内部版本，保留内部可见性。审核通过后在客户版上补充经确认的步骤。
 
-客户页面和管理后台使用英文。下文保留界面中的按钮名称，便于对照操作。应用位于仓库的 `support/` 目录。运行仓库根目录的 NextChat 会打开另一个应用。
+客户页面和管理后台使用英文。下文保留界面中的按钮名称，便于对照操作。应用代码位于 [独立仓库](https://github.com/Msy-yy/Msy-yy-unitree-support) 根目录。添加功能或修复问题前可查看[协作指南](./CONTRIBUTING.md)。
 
 **部署代码与发布 SOP 是两个独立操作。** 正式站只检索已公开发布且适用于当前型号的指南。新建正式库没有已发布内容时，客户可能得到追问或人工支持提示。管理员可以先在后台试问草稿。
 
@@ -95,9 +95,10 @@
 
 ### Vercel 正式环境
 
-- 本项目在 GitHub 的 `main` 分支保存审核通过的正式版本。Vercel 的生产分支为 `feat/unitree-support-preview`。只更新 `main` 不会替换正式站，正式发布时再将生产分支快进到已核准的 `main` 提交。若两条分支已经分叉，先核对差异并完成合并审核，不要强制推送。
-- Root Directory 设为 `support`，框架选 Next.js，运行时选 Node.js 24，使用项目默认安装和构建命令。
-- 在 Production 单独设置 `SUPPORT_MODE=live`、专用 PostgreSQL 的 `DATABASE_URL`、高强度 `ADMIN_PASSWORD` 及独立、稳定的 `SESSION_SECRET`。该密钥用于保护会话和已保存的模型凭据，须与数据库分开备份。
+- Vercel 项目连接 GitHub 仓库 `Msy-yy/Msy-yy-unitree-support`，生产分支选 `main`。推送到 `main` 或合并以它为目标的拉取请求（PR）都会触发正式构建。建议在功能分支开发，完成测试和评审后再合并。
+- 组内测试分支 `team-testing` 独立保留。仅在需要更新测试代码时向该分支提交或合并变更。更新代码不会刷新内部资料副本。
+- Root Directory 保持为仓库根目录（默认值），框架选 Next.js，运行时选 Node.js 24，使用项目默认安装和构建命令。
+- 在 Production 单独配置并保留 `SUPPORT_MODE=live`、专用 PostgreSQL 的 `DATABASE_URL`、高强度 `ADMIN_PASSWORD` 及独立、稳定的 `SESSION_SECRET`。该密钥用于保护会话和已保存的模型凭据，须与数据库分开备份。
 - `team-testing` 分支仅在对应 Preview 范围设置 `SUPPORT_MODE=team`、独立的 `TEAM_PASSWORD`、`SESSION_SECRET` 和权限受限的 `TEAM_DATABASE_URL`。具体表结构与授权见 [英文部署文档](README.md#read-only-team-testing)。不要给所有预览分支提供生产凭据。
 - 推送后在 Vercel **Deployments** 核对项目、分支、提交与 **Ready** 状态。分别检查首页能否加载产品、后台能否读取指南、客户能否查看已批准版本。静态首页可打开并不能说明数据库连接成功。
 
@@ -106,7 +107,6 @@
 使用 Docker Compose 和独立 PostgreSQL。首次部署从仓库根目录执行以下命令。
 
 ```sh
-cd support
 umask 077
 cp -n .env.example .env
 ```
@@ -123,7 +123,7 @@ docker compose ps
 ### 升级、备份和回退
 
 1. 升级前记录现有提交、环境变量名称、线上指南数量和版本。使用托管数据库快照或 PostgreSQL 备份工具保存完整数据库，包含指南、历史版本、插图和配置。在隔离环境演练恢复。
-2. 在隔离的 Node.js 24 环境中进入 `support/`，执行 `npm ci`、`npm run typecheck`、`npm test` 和 `npm run build`。核实没有将密钥、资料包、数据库备份、客户截图或原始 PDF 提交到 Git。
+2. 在隔离的 Node.js 24 环境中进入仓库根目录，执行 `npm ci`、`npm run typecheck`、`npm test` 和 `npm run build`。核实没有将密钥、资料包、数据库备份、客户截图或原始 PDF 提交到 Git。
 3. 应用异常时回退至上一个已验证的 Vercel 部署，或用之前的提交重新构建容器。代码回退不会回退数据库。单条指南错误优先使用 **Unpublish** 和 **History**，避免覆盖其他人最近的变更。
 4. 迁移后核对历史、插图权限、模型连接及客户可见范围。新部署不会从 GitHub 自动获得原站数据。需要导入私有图文草稿包时，参照 [私有导入说明](README.md#private-review-and-production) 先做 `--check` 校验。该工具会跳过已有 ID，不能用于恢复完整数据库。
 

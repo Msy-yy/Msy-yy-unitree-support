@@ -17,7 +17,7 @@ async function main() {
   if (!folder || folder.startsWith("-"))
     throw Error("Usage: npm run import:private -- /absolute/path/to/bundle [--check]");
   const source = await realpath(resolve(folder));
-  const root = await realpath(resolve(".."));
+  const root = await realpath(process.cwd());
   if (source === root || source.startsWith(root + sep))
     throw Error("Keep the private bundle outside the Git repository.");
   if (
