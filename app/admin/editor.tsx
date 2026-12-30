@@ -28,6 +28,7 @@ import {
   useAdmin,
   useUnsaved,
 } from "./context";
+import { ProcedureEditor } from "./flow-editor";
 import { Status, Workflow } from "./library";
 import { LinkedArticles } from "./collection";
 import {
@@ -69,6 +70,41 @@ export function Preview({ entry }: { entry: Entry }) {
       </small>
       <h2>{entry.title || "Untitled guide"}</h2>
       <p>{entry.summary}</p>
+      {entry.procedure && (
+        <details>
+          <summary>Interactive procedure · saved revision</summary>
+          {Object.entries(entry.procedure.preview.nodes).map(([key, n]) => (
+            <section key={key}>
+              <h3>{n.title || key.replaceAll("_", " ")}</h3>
+              {n.callouts?.map((c, i) => (
+                <aside key={i}>{c.text}</aside>
+              ))}
+              <p>{n.type === "outcome" ? n.summary : n.body || n.text}</p>
+              {(n.type === "action" || n.type === "question") &&
+                n.options?.map((o, i) => (
+                  <small key={i}>
+                    {o.label} →{" "}
+                    {entry.procedure?.preview.nodes[o.next]?.title ||
+                      o.next.replaceAll("_", " ")}
+                    <br />
+                  </small>
+                ))}
+              {n.type === "measurement" && (
+                <small>
+                  Existing reading in {n.unit} · unmatched readings require
+                  review
+                </small>
+              )}
+              {n.type === "jump" && (
+                <small>Continue with the linked procedure</small>
+              )}
+              {!!n.media?.length && (
+                <small>{n.media.length} reviewed image(s)</small>
+              )}
+            </section>
+          ))}
+        </details>
+      )}
       {entry.reference && (
         <aside>
           {entry.reference === "empty"
@@ -172,7 +208,17 @@ function Versions({ current, close }: { current: Entry; close: () => void }) {
             </label>
             <div className="ua-version">
               {loaded ? (
-                <Preview entry={revision} />
+                <>
+                  <Preview entry={revision} />
+                  {revision.procedure && (
+                    <small>
+                      Interactive troubleshooting ·{" "}
+                      {revision.interactive?.enabled ? "Enabled" : "Disabled"} ·{" "}
+                      {Object.keys(revision.interactive?.changes || {}).length}{" "}
+                      edited steps
+                    </small>
+                  )}
+                </>
               ) : loadError ? (
                 <Notice message={loadError} />
               ) : (
@@ -462,8 +508,9 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
       )
     )
       return;
+    const { procedure: _source, ...content } = draft;
     const entry = {
-      ...draft,
+      ...content,
       keywords: splitTags(keywords),
       codes: splitTags(codes),
     };
@@ -576,6 +623,11 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
             {mode === "source" ? (
               <>
                 {initial && <LinkedArticles guideId={initial.id} />}
+                {initial?.procedure && (
+                  <small>
+                    Linked procedure · {initial.procedure.template.title}
+                  </small>
+                )}
                 {draft.reviewNotes?.length ? (
                   <aside className="ua-source-checks">
                     <strong>Check before publishing</strong>
@@ -748,6 +800,9 @@ function EditorForm({ initial, issue }: { initial?: Entry; issue?: Issue }) {
               </label>
             </div>
           </section>
+          {draft.procedure && draft.interactive && (
+            <ProcedureEditor draft={draft} update={update} />
+          )}
           <section className="ua-panel">
             <div className="ua-panel-head">
               <h2>Steps · {draft.steps.length}</h2>

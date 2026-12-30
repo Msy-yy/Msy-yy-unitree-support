@@ -1,3 +1,4 @@
+import { adminProcedure } from "./flow-library";
 import { publicCopy } from "../disclosure";
 import { isHelpUrl } from "../collection";
 import { products, entries } from "../seed";
@@ -9,7 +10,13 @@ import type {
   ModelSetting,
   Settings,
 } from "../types";
-import { mutate, read, storage, teamMode, type IssueState } from "./persistence";
+import {
+  mutate,
+  read,
+  storage,
+  teamMode,
+  type IssueState,
+} from "./persistence";
 import { approvedHosts, prepareSetting, unlockSetting } from "./model-config";
 export { active } from "./model-config";
 
@@ -88,7 +95,7 @@ export function adminView(state: Workspace): AdminState {
     audit,
   } = state;
   return {
-    entries,
+    entries: entries.map((e) => adminProcedure(e, live)),
     helpReview: state.helpReview,
     history: history.map(({ id, version, updatedAt, visibility }) => ({
       id,

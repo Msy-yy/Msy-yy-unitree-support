@@ -7,7 +7,9 @@ const config = {
     ? { allowedDevOrigins: [process.env.CODEX_PREVIEW_HOST] }
     : {}),
   // Optional, server-only emergency release. No source data in Git or public/.
+  outputFileTracingExcludes: { "/*": ["./sop-packs/*/assets/**/*"] },
   outputFileTracingIncludes: {
+    "/api/flows/*": ["./recovery-data/release.json", "./sop-packs/images/*.webp"],
     "/api/support": ["./recovery-data/release.json"],
     "/api/support/media/*": [
       "./recovery-data/release.json",

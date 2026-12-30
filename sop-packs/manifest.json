@@ -1,0 +1,34 @@
+[
+  {
+    "productId": "a2",
+    "productName": "Unitree A2 / A2W",
+    "version": "2026-12",
+    "packUrl": "/api/flows/a2",
+    "flowCount": 28,
+    "nodeCount": 117
+  },
+  {
+    "productId": "g1",
+    "productName": "Unitree G1",
+    "version": "2026-12",
+    "packUrl": "/api/flows/g1",
+    "flowCount": 72,
+    "nodeCount": 495
+  },
+  {
+    "productId": "h2",
+    "productName": "Unitree H2",
+    "version": "2026-12",
+    "packUrl": "/api/flows/h2",
+    "flowCount": 72,
+    "nodeCount": 462
+  },
+  {
+    "productId": "r1",
+    "productName": "Unitree R1",
+    "version": "2026-12",
+    "packUrl": "/api/flows/r1",
+    "flowCount": 53,
+    "nodeCount": 268
+  }
+]

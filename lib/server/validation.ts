@@ -63,7 +63,33 @@ const step = z.object({
     )
     .optional(),
 });
+const nodeKey = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]{1,190}$/)
+  .refine((s) => !Object.hasOwn(Object.prototype, s));
 const entry = z.object({
+  interactive: z
+    .object({
+      enabled: z.boolean(),
+      changes: z.record(
+        nodeKey,
+        z.strictObject({
+          title: z.string().trim().min(1).max(300).optional(),
+          body: z.string().trim().min(1).max(6000).optional(),
+          choices: z
+            .array(
+              z.strictObject({
+                label: z.string().trim().min(1).max(500),
+                next: nodeKey,
+              }),
+            )
+            .min(1)
+            .max(40)
+            .optional(),
+        }),
+      ),
+    })
+    .optional(),
   withheldFigures: z.number().int().min(0).max(10000).optional(),
   quality: z.enum(["conflict", "missing", "safety", "pending"]).optional(),
   figures: z
@@ -184,6 +210,29 @@ export const schema = {
       (v) => !!v.text || !!v.image || !!v.action,
       "Enter a question or select an option.",
     ),
+  agentTurn: z.object({
+    text: z.string().trim().min(1).max(6000),
+    product: id.optional(),
+    activeSop: z
+      .object({
+        packId: id,
+        flowId: nodeKey,
+        currentNodeId: nodeKey,
+        currentNodeTitle: z.string().trim().min(1).max(300),
+        currentNodeBody: z.string().trim().max(6000).optional(),
+        trailSummary: z.string().trim().max(2000).optional(),
+      })
+      .optional(),
+    history: z
+      .array(
+        z.object({
+          role: z.enum(["user", "assistant"]),
+          text: z.string().trim().min(1).max(2000),
+        }),
+      )
+      .max(12)
+      .optional(),
+  }),
   guide: z.object({ id, product: id.optional() }),
   storeFigures: z.strictObject({
     images: z.array(z.string().max(3_650_000).refine(image)).min(1).max(40),

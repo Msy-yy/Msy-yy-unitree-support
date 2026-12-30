@@ -872,6 +872,10 @@ function observedFault(text: string, product: string, guides: Guide[]) {
 }
 const human =
   /\b(human (?:support|agent|help)|real person|talk to a person|customer service|contact (?:unitree|support|a human|a technician|an agent|service)|technical support|talk to support|live support|whatsapp|wechat|(?:submit|open|create|file|raise) (?:a )?ticket|work orders?|support email|email support)\b|^(?:human|agent|helpdesk|tickets?|contact|technician|phone number|representative)$|\b(?:talk|speak|transfer|chat|escalate|want|need|reach|connect me) (?:to |with )?(?:an? )?(?:human|technician|agent|representative)\b/;
+// A service link in an approved answer is not a customer's request for a person.
+export function containsRisk(text: string) {
+  return unsafe(normalize(localizeRisk(text)));
+}
 export function requiresHandoff(turn: Turn) {
   const text = normalize(localizeRisk(turn.text));
   return turn.action === "contact" || human.test(text) || unsafe(text);

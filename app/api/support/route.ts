@@ -12,7 +12,9 @@ import {
 } from "../../../lib/server/admin";
 import { reply } from "../../../lib/engine";
 import { recoverySnapshot, isQuotaError } from "../../../lib/server/recovery";
-import { catalogView } from "../../../lib/server/serving";
+import { sopAgentTurn } from "../../../lib/server/sop-agent";
+import { packKey, recoveryPacks } from "../../../lib/server/flow-library";
+import { catalogView, serving } from "../../../lib/server/serving";
 import {
   catalog,
   customerTurn,
@@ -52,6 +54,7 @@ function json(value: unknown, status = 200) {
 export async function POST(req: NextRequest) {
   try {
     validateRequest(req);
+    const { op, data } = parse(body, await readBody(req, 4_000_000));
     // Probe the primary on every request. Once it accepts connections, even
     // a warm instance immediately uses the authoritative release again.
     const snapshot = await rate(req, "requests", 300, 60).catch(
@@ -62,7 +65,6 @@ export async function POST(req: NextRequest) {
         return backup;
       },
     );
-    const { op, data } = parse(body, await readBody(req, 4_000_000));
     if (teamMode) {
       if (op === "teamLogin") {
         await rate(req, "team-login", 25, 300);
@@ -87,7 +89,13 @@ export async function POST(req: NextRequest) {
         return json({ error: "Team sign-in required.", team: true }, 401);
       return json(await teamOperation(req, op, data, user.id));
     }
-    if (snapshot && op !== "catalog" && op !== "guide" && op !== "turn") {
+    if (
+      snapshot &&
+      op !== "catalog" &&
+      op !== "guide" &&
+      op !== "turn" &&
+      op !== "agentTurn"
+    ) {
       throw new SupportError(
         "The database is temporarily read-only. Admin access and changes are paused. Please try again later.",
         503,
@@ -100,7 +108,12 @@ export async function POST(req: NextRequest) {
       setSession(req, response, "admin", newSession());
       return response;
     }
-    if (op === "catalog" || op === "turn" || op === "guide") {
+    if (
+      op === "catalog" ||
+      op === "turn" ||
+      op === "agentTurn" ||
+      op === "guide"
+    ) {
       const visitor = session(req, "visitor") || newSession();
       let response: NextResponse;
       if (op === "turn") {
@@ -118,6 +131,33 @@ export async function POST(req: NextRequest) {
             ? reply(input, snapshot.products, snapshot.guides)
             : await customerTurn(input, visitor.id),
         );
+      } else if (op === "agentTurn") {
+        await rate(req, "route-turns", 100, 60, undefined, !!snapshot);
+        await rate(req, "route-chat", 35, 60, visitor.id, !!snapshot);
+        const input = parse(schema.agentTurn, data);
+        if (snapshot) {
+          response = json(
+            await sopAgentTurn(input, req.signal, {
+              ...snapshot,
+              packs: recoveryPacks(snapshot),
+            }),
+          );
+        } else {
+          const first = await serving("search");
+          const decision = await sopAgentTurn(input, req.signal, {
+            ...first.value,
+            settings: first.settings,
+          });
+          if (decision.mode === "llm" || first.settings?.chat.enabled) {
+            // Staff may have revoked the selected flow during provider I/O.
+            const current = await serving("search");
+            response = json(
+              !first.revision || current.revision !== first.revision
+                ? await sopAgentTurn(input, req.signal, current.value)
+                : decision,
+            );
+          } else response = json(decision);
+        }
       } else if (op === "guide") {
         const { id, product } = parse(schema.guide, data);
         response = json(
@@ -128,7 +168,11 @@ export async function POST(req: NextRequest) {
       } else
         response = json(
           snapshot
-            ? { ...catalogView(snapshot, snapshot.contacts), readOnly: true }
+            ? {
+                ...catalogView(snapshot, snapshot.contacts),
+                readOnly: true,
+                flowPacks: recoveryPacks(snapshot).map(packKey),
+              }
             : await catalog(),
         );
       setSession(req, response, "visitor", visitor);

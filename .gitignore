@@ -18,3 +18,4 @@ figures.json
 private-data/
 *.sqlite*
 recovery-data/
+flow-images/

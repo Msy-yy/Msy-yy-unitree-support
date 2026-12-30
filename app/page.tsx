@@ -26,6 +26,7 @@ import {
   ImagePlus,
   LoaderCircle,
   LogOut,
+  ListChecks,
   Plus,
   Search,
   ShieldCheck,
@@ -39,6 +40,7 @@ import {
 import { ContactPanel } from "./support-report";
 import { reportEvent } from "../lib/cases";
 import { api, TEAM_SIGN_IN_REQUIRED } from "../lib/api";
+import type { DiagnosticReportFields } from "../lib/report";
 import { ChatControllerPool } from "../lib/controller";
 import type {
   Catalog,
@@ -49,6 +51,22 @@ import type {
   Turn,
 } from "../lib/types";
 import { compressImage, readScreenshot } from "../lib/image";
+import type { SopPack, SopSessionState } from "../lib/sop-pack";
+import {
+  activeSopContext,
+  diagnosticTicketFields,
+  fetchPublishedPack,
+  flowReply,
+  type FlowProgress,
+  sopPackIdForProduct,
+} from "../lib/sop-widget";
+import {
+  SopTriageCard,
+  SopWidgetLoader,
+  type SopFocusMedia,
+  type TriageCandidate,
+} from "./components/SopWidget";
+import "./components/sop-widget.css";
 import "./support.css";
 
 const prompts = [
@@ -56,12 +74,50 @@ const prompts = [
   { icon: Wifi, text: "Fix a connection issue" },
   { icon: BatteryMedium, text: "Check battery status" },
 ];
+type MessageWidget =
+  | {
+      kind: "sop";
+      packId: string;
+      flowId: string;
+      initialNodeId?: string;
+    }
+  | {
+      kind: "triage";
+      candidates: TriageCandidate[];
+      mode?: "triage" | "catalog";
+      prompt?: string;
+    };
 type Message = {
   text: string;
   picture?: string;
   reply?: Reply;
-  error?: boolean;
+  widget?: MessageWidget;
+  fromSupport?: boolean;
+  diagnostic?: DiagnosticReportFields;
+  prior?: DiagnosticReportFields[];
 };
+// Retain the customer's recorded observations in the local report while
+// unmounting old controls. Only the current procedure can advance.
+function retireWidgets(items: Message[], diagnostic?: DiagnosticReportFields) {
+  return items.map((m) =>
+    m.widget
+      ? {
+          text: m.text || diagnostic?.problem || "Interactive guides",
+          fromSupport: true,
+          prior: m.prior,
+          diagnostic,
+        }
+      : m,
+  );
+}
+
+function detectAgentProduct(value: string) {
+  // Do not silently route another variant (e.g. G1-D or R1-A) to a base pack.
+  return value
+    .match(/(?<![a-z0-9])(?:a2w?|g1|h2|r1)(?![a-z0-9]|[- ](?:d|a|7a)\b)/i)?.[0]
+    .toLowerCase();
+}
+
 type Article = {
   guide: Guide;
   related: Guide[];
@@ -69,6 +125,7 @@ type Article = {
   figure?: number;
   auto?: boolean;
   restricted?: boolean;
+  interactive?: boolean;
 };
 function hasPictures(guide: Guide) {
   return (
@@ -334,6 +391,82 @@ function PictureViewer({ src, close }: { src: string; close: () => void }) {
     </Modal>
   );
 }
+function SopMediaPanel({
+  media,
+  close,
+  zoom,
+}: {
+  media: SopFocusMedia;
+  close: () => void;
+  zoom: (src: string) => void;
+}) {
+  const [missing, setMissing] = useState("");
+  const [at, setAt] = useState(0);
+  const gallery = media.gallery ?? [media];
+  const photo = gallery[at] ?? media;
+  return (
+    <aside className="guide sop-media-panel" aria-label="SOP step image">
+      <div className="guide-top">
+        <span>
+          <ListChecks size={18} /> Interactive SOP
+        </span>
+        <button aria-label="Close SOP image" className="circle" onClick={close}>
+          <X size={21} />
+        </button>
+      </div>
+      <h2>{media.title}</h2>
+      <div className="scope">
+        {media.flowTitle || media.packId.toUpperCase()}
+        {media.step && <span>Step {media.step}</span>}
+      </div>
+      <figure className="sop-art">
+        {missing === photo.url ? (
+          <p role="status">
+            This image is unavailable. See the step in the chat.
+          </p>
+        ) : (
+          <button
+            className="guide-img"
+            aria-label={"Enlarge " + media.title}
+            onClick={() => zoom(photo.url)}
+          >
+            <img
+              src={photo.url}
+              alt={photo.label || media.title}
+              onError={() => setMissing(photo.url)}
+            />
+            <ZoomIn size={17} />
+          </button>
+        )}
+        <figcaption>
+          <span>{photo.label || media.title}</span>
+          {gallery.length > 1 && (
+            <div className="art-controls">
+              <button
+                aria-label="Previous illustration"
+                onClick={() =>
+                  setAt((at + gallery.length - 1) % gallery.length)
+                }
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span aria-live="polite">
+                {at + 1} / {gallery.length}
+              </span>
+              <button
+                aria-label="Next illustration"
+                onClick={() => setAt((at + 1) % gallery.length)}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+        </figcaption>
+      </figure>
+    </aside>
+  );
+}
+
 function ReferenceNote({ g }: { g: Guide }) {
   if (!g.reference) return null;
   const label =
@@ -690,6 +823,14 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   const [notice, setNotice] = useState("");
   const [zoomed, setZoomed] = useState("");
   const [article, setArticle] = useState<Article>();
+  const [desktop, setDesktop] = useState(false);
+  const [sopMedia, setSopMedia] = useState<SopFocusMedia>();
+  const [diagnostic, setDiagnostic] = useState<FlowProgress>();
+  const progress = useRef<FlowProgress | undefined>(undefined);
+  const flowPacks = catalog.team ? [] : (catalog.flowPacks ?? []);
+  const diagnosticFields =
+    diagnostic && diagnosticTicketFields(diagnostic.pack, diagnostic.state);
+  const activeCard = useRef<HTMLDivElement>(null);
   const [opening, setOpening] = useState(false);
   const [drag, setDrag] = useState(false);
   const photo = useRef<HTMLInputElement>(null);
@@ -709,6 +850,145 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setZoomed(src);
     setModal("image");
   };
+  const clearStep = useCallback(() => {
+    progress.current = undefined;
+    setArticle((prior) => (prior?.interactive ? undefined : prior));
+    setDiagnostic(undefined);
+    setSopMedia(undefined);
+  }, []);
+  const suspendStep = useCallback(() => {
+    const active = progress.current;
+    if (active) {
+      const record = diagnosticTicketFields(active.pack, active.state);
+      setSession((items) =>
+        items.map((m) =>
+          m.widget
+            ? {
+                ...m,
+                prior: [
+                  ...(m.prior || []).filter(
+                    (d) => d.references !== record.references,
+                  ),
+                  record,
+                ],
+              }
+            : m,
+        ),
+      );
+    }
+    clearStep();
+  }, [clearStep]);
+  const handleSopStateChange = useCallback(
+    (
+      packId: string,
+      _flowId: string,
+      state: SopSessionState,
+      pack: SopPack,
+    ) => {
+      const previous = progress.current;
+      if (previous?.state === state) return;
+      const next = { packId, pack, state };
+      progress.current = next;
+      setDiagnostic(next);
+      // Typing a serial number is a local edit, never a new turn.
+      if (
+        previous?.state.history === state.history &&
+        previous.state.currentNodeId === state.currentNodeId &&
+        previous.state.activeFlowId === state.activeFlowId
+      )
+        return;
+      if (previous) {
+        guideId.current++;
+        setOpening(false);
+        setArticle((prior) => (prior?.interactive ? undefined : prior));
+      }
+      const model =
+        product && sopPackIdForProduct(product) === packId
+          ? product
+          : (products.find((p) => sopPackIdForProduct(p.id) === packId)?.id ??
+            packId);
+      setProduct(model);
+      setCtx({ product: model });
+      const result = flowReply(next, model);
+      const nextId =
+        !previous &&
+        lastReply.current?.context.product &&
+        lastReply.current.context.product !== model
+          ? newCase()
+          : caseId;
+      if (!silent && !completed.current) void reportEvent(nextId, result);
+      lastReply.current = result;
+    },
+    [caseId, product, products, silent],
+  );
+  function confirmSolved(label = "Solved") {
+    if (
+      completed.current ||
+      busy ||
+      !progress.current ||
+      progress.current !== diagnostic
+    )
+      return;
+    const prior = lastReply.current;
+    const message = "Thanks for confirming this resolved the problem.";
+    const reply: Reply = {
+      kind: "solved",
+      context: prior?.context ?? { product },
+      message,
+    };
+    if (!silent) void reportEvent(caseId, prior ?? reply, "solved");
+    completed.current = true;
+    lastReply.current = reply;
+    setSession((items) => [
+      ...retireWidgets(items, diagnosticFields),
+      { text: label },
+      { text: message, reply },
+    ]);
+    clearStep();
+  }
+  const openSopSupport = useCallback(() => {
+    if (lastReply.current?.kind === "guided")
+      lastReply.current = {
+        ...lastReply.current,
+        kind: "contact",
+        reason: "Steps unsuccessful",
+      };
+    setModal("contact");
+  }, []);
+  const openSopPicture = useCallback((image: SopFocusMedia) => {
+    setZoomed(image.url);
+    setModal("image");
+  }, []);
+  const focusSopMedia = useCallback((image: SopFocusMedia | undefined) => {
+    setSopMedia(image);
+    if (image) setArticle(undefined);
+  }, []);
+  const closeSopMedia = useCallback(() => setSopMedia(undefined), []);
+  function openSopCatalog() {
+    const candidates = flowPacks.map((packId) => ({
+      packId,
+      flowId: "",
+      title: "",
+      category:
+        products
+          .filter((p) => sopPackIdForProduct(p.id) === packId)
+          .map((p) => p.name)
+          .join(" / ") || packId.toUpperCase(),
+    }));
+    setArticle(undefined);
+    clearStep();
+    setSession((items) => [
+      ...items,
+      { text: "", widget: { kind: "triage", candidates } },
+    ]);
+  }
+  useEffect(() => {
+    const query = matchMedia("(min-width:1024px)");
+    const update = () => setDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const closeGuide = useCallback(() => {
     dismissed.current = article?.guide.id || "";
     guideId.current++;
@@ -722,21 +1002,49 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         : field.current?.focus(),
     );
   }, [article]);
-  const openGuide = useCallback(async (id: string, p?: string) => {
-    const run = ++guideId.current;
-    setOpening(true);
-    try {
-      const result = await api("guide", { id, product: p });
-      if (guideId.current === run) setArticle(result);
-    } catch (e) {
-      if (guideId.current === run) {
-        setArticle(undefined);
-        setNotice(errorText(e));
+  const openGuide = useCallback(
+    async (id: string, p?: string, version?: number) => {
+      const run = ++guideId.current;
+      setOpening(true);
+      try {
+        const result = await api("guide", { id, product: p });
+        if (guideId.current === run) {
+          if (version !== undefined) {
+            if (
+              !progress.current ||
+              result.guide.version !== version ||
+              result.guide.id !== id ||
+              result.guide.reference ||
+              result.guide.quality
+            )
+              throw new Error(
+                "This guide changed. Reopen the procedure to view the latest release.",
+              );
+            setArticle({ guide: result.guide, related: [], interactive: true });
+          } else {
+            setSopMedia(undefined);
+            setArticle(result);
+          }
+        }
+      } catch (e) {
+        if (guideId.current === run) {
+          setArticle(undefined);
+          setNotice(errorText(e));
+        }
+      } finally {
+        if (guideId.current === run) setOpening(false);
       }
-    } finally {
-      if (guideId.current === run) setOpening(false);
-    }
-  }, []);
+    },
+    [],
+  );
+  function openFlowGuide(
+    id: string,
+    version: number,
+    source: HTMLButtonElement,
+  ) {
+    lastGuideButton.current = source;
+    void openGuide(id, product, version);
+  }
   useEffect(() => {
     let dead = false;
     let latestRefresh = 0;
@@ -823,6 +1131,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setSession([]);
     setProduct(undefined);
     setCtx({});
+    clearStep();
     closeGuide();
     setNotice("");
   }
@@ -866,6 +1175,18 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     const input = value.trim();
     const image = action ? undefined : picture;
     if (!input && !(image && canSendPicture)) return;
+    if (
+      !action &&
+      !image &&
+      diagnostic &&
+      !completed.current &&
+      /^(solved|resolved|fixed|it worked|that worked)[.!]?$/i.test(input) &&
+      lastReply.current?.kind === "guided"
+    ) {
+      setText("");
+      confirmSolved(input);
+      return;
+    }
     const id = String(++serial.current);
     const controller = new AbortController();
     ChatControllerPool.addController("support", id, controller);
@@ -879,7 +1200,107 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setOpening(false);
     const message = { text: input, picture: image?.src };
     setSession((items) => [...items, message]);
+    // A model chip is an answer to the previous symptom. Searching for the
+    // chip label alone would discard the customer's original question.
+    const modelAnswer =
+      ctx.question && ctx.clarification
+        ? action === "choose" && choice?.startsWith("product:")
+          ? choice.slice(8)
+          : !action && /^(?:a2w?|g1|h2|r1)$/i.test(input)
+            ? input.toLowerCase()
+            : undefined
+        : undefined;
+    const question = modelAnswer && ctx.question ? ctx.question : input;
+    const agentProduct =
+      modelAnswer ?? selected ?? detectAgentProduct(question);
+    const independent =
+      /\b(?:another issue|different problem|new question|overheat\w*|error code|fault code|cannot stand|won.t stand|smok\w*|electric shock)\b|过热|站不起来|冒烟|触电/i.test(
+        question,
+      );
+    const packId = sopPackIdForProduct(agentProduct);
+    const activeSop =
+      diagnostic?.packId === packId ? activeSopContext(diagnostic) : undefined;
+    const useAgent =
+      (!action || !!modelAnswer) &&
+      !image &&
+      (independent || !!activeSop || (!article && !ctx.guideId)) &&
+      !ctx.triage &&
+      (!ctx.clarification || !!modelAnswer) &&
+      !!packId &&
+      flowPacks.includes(packId);
     try {
+      if (useAgent) {
+        const result = await api(
+          "agentTurn",
+          { text: question, product: modelAnswer ?? selected, activeSop },
+          controller.signal,
+        );
+        if (String(serial.current) !== id) return;
+        if (!result.fallback) {
+          const uiAction = result.uiAction;
+          const widget: MessageWidget | undefined =
+            uiAction.type === "launch_flow"
+              ? {
+                  kind: "sop",
+                  packId: uiAction.packId,
+                  flowId: uiAction.flowId,
+                }
+              : uiAction.type === "triage_card"
+                ? {
+                    kind: "triage",
+                    mode: "triage",
+                    prompt: uiAction.prompt,
+                    candidates: uiAction.candidates,
+                  }
+                : undefined;
+          const resolvedProduct = result.product ?? agentProduct;
+          const contact = uiAction.type === "escalate_contact";
+          const keepStep = !!activeSop && uiAction.type === "none";
+          const prior = lastReply.current;
+          const next: Reply = {
+            kind: contact
+              ? "contact"
+              : widget?.kind === "triage"
+                ? "clarify"
+                : "answer",
+            context:
+              (keepStep || contact) &&
+              prior?.context.product === resolvedProduct
+                ? (prior?.context ?? { product: resolvedProduct })
+                : { product: resolvedProduct },
+            reason: contact ? uiAction.reason : undefined,
+            escalated: contact && uiAction.reason === "Safety concern",
+            message: result.message,
+          };
+          const eventId =
+            completed.current ||
+            (widget && !!prior?.context.guideId) ||
+            (!!prior?.context.product &&
+              prior.context.product !== resolvedProduct)
+              ? newCase()
+              : caseId;
+          const attribution = keepStep && prior ? prior : next;
+          if (!silent)
+            void reportEvent(eventId, attribution, "turn", undefined, question);
+          lastReply.current = attribution;
+          if (!keepStep) clearStep();
+          setProduct(resolvedProduct);
+          setCtx({ product: resolvedProduct });
+          setArticle(undefined);
+          setSession((items) => [
+            ...(keepStep ? items : retireWidgets(items, diagnosticFields)),
+            {
+              text: result.message,
+              widget,
+              fromSupport: true,
+              reply: contact ? next : undefined,
+            },
+          ]);
+          return;
+        }
+      }
+      // Weak, ambiguous or unavailable flow matches always get a chance in
+      // the full published knowledge base with the original customer wording.
       const result = await api(
         "turn",
         {
@@ -903,8 +1324,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
         !action &&
         !ctx.triage &&
         !!result.guide &&
-        !!prior.guide &&
-        prior.guide.id !== result.guide.id &&
+        !!prior.context.guideId &&
+        prior.context.guideId !== result.guide.id &&
         !result.caseSummary &&
         !prior.options?.length;
       const eventId =
@@ -922,7 +1343,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           input,
         );
       lastReply.current = result;
-      completed.current = solved || silent;
+      completed.current = solved;
+      clearStep();
       const linked = linkedArticle(result);
       if (!linked || dismissed.current !== linked.guide.id)
         dismissed.current = "";
@@ -938,7 +1360,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       setCtx(result.context);
       setProduct(result.context.product);
       setSession((items) => [
-        ...items,
+        ...retireWidgets(items, diagnosticFields),
         { text: result.message, reply: result },
       ]);
     } catch (e) {
@@ -962,6 +1384,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     } else if (id !== product) {
       setProduct(id);
       setCtx({ product: id });
+      clearStep();
       if (article) closeGuide();
       if (session.length) {
         newCase();
@@ -1123,14 +1546,25 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           {t}
         </button>
       ))}
+      {flowPacks.length > 0 && (
+        <button
+          type="button"
+          onClick={openSopCatalog}
+          disabled={reading || busy}
+        >
+          <ListChecks size={16} />
+          Browse SOP flows
+        </button>
+      )}
     </div>
   );
+  const showSopPanel = desktop && !!sopMedia;
   return (
     <main
       className={
         "sup " +
         (isChat ? "chatting" : "start") +
-        (article ? " with-guide" : "") +
+        (article || showSopPanel ? " with-guide" : "") +
         (catalog.team ? " team" : "")
       }
     >
@@ -1210,7 +1644,63 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                     active = i === session.length - 1 && !busy,
                     g = r?.guide,
                     idx = r?.context.step ?? 0;
-                  if (!r)
+                  if (m.widget) {
+                    const widget = m.widget;
+                    return (
+                      <div
+                        className="from-support sop-message"
+                        inert={busy}
+                        key={i}
+                        ref={active ? latest : undefined}
+                      >
+                        <div className="assistant-label">
+                          <span>
+                            <img src="/unitree.svg" alt="Unitree" />
+                          </span>
+                          Support
+                        </div>
+                        {m.text ? <p>{m.text}</p> : null}
+                        <div ref={activeCard} tabIndex={-1}>
+                          {widget.kind === "sop" ? (
+                            <SopWidgetLoader
+                              candidate={{
+                                packId: widget.packId,
+                                flowId: widget.flowId,
+                                title: widget.flowId,
+                              }}
+                              initialNodeId={widget.initialNodeId}
+                              loadPack={fetchPublishedPack}
+                              onClearStep={suspendStep}
+                              onOpenGuide={openFlowGuide}
+                              onConfirmSolved={confirmSolved}
+                              onOpenPicture={openSopPicture}
+                              onFocusMedia={focusSopMedia}
+                              onStateChange={handleSopStateChange}
+                              onOpenSupport={openSopSupport}
+                            />
+                          ) : (
+                            <SopTriageCard
+                              mode={widget.mode ?? "catalog"}
+                              prompt={
+                                widget.prompt ??
+                                "Choose a guided procedure for your model."
+                              }
+                              candidates={widget.candidates}
+                              loadPack={fetchPublishedPack}
+                              onClearStep={suspendStep}
+                              onOpenGuide={openFlowGuide}
+                              onConfirmSolved={confirmSolved}
+                              onOpenPicture={openSopPicture}
+                              onFocusMedia={focusSopMedia}
+                              onStateChange={handleSopStateChange}
+                              onOpenSupport={openSopSupport}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+                  if (!r && !m.fromSupport)
                     return (
                       <div className="from-user" key={i}>
                         <div>
@@ -1219,6 +1709,38 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                           )}
                           {m.text}
                         </div>
+                      </div>
+                    );
+                  if (!r)
+                    return (
+                      <div
+                        className="from-support"
+                        key={i}
+                        ref={active ? latest : undefined}
+                      >
+                        <div className="assistant-label">
+                          <span>
+                            <img src="/unitree.svg" alt="Unitree" />
+                          </span>
+                          Support
+                        </div>
+                        <p>{m.text}</p>
+                        {active && diagnostic && (
+                          <button
+                            type="button"
+                            className="text-link"
+                            onClick={() => {
+                              activeCard.current?.focus({
+                                preventScroll: true,
+                              });
+                              activeCard.current?.scrollIntoView({
+                                block: "start",
+                              });
+                            }}
+                          >
+                            Return to current step
+                          </button>
+                        )}
                       </div>
                     );
                   const step =
@@ -1426,6 +1948,14 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
               zoom={zoom}
             />
           )}
+          {!article && showSopPanel && sopMedia && (
+            <SopMediaPanel
+              key={`${sopMedia.packId}/${sopMedia.flowId}/${sopMedia.nodeId}/${sopMedia.url}`}
+              media={sopMedia}
+              close={closeSopMedia}
+              zoom={zoom}
+            />
+          )}
           {opening && (
             <div className="sup-toast" role="status">
               Opening guide…
@@ -1466,6 +1996,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           session={session}
           product={product}
           guide={article?.guide || session.at(-1)?.reply?.guide}
+          diagnosticFields={diagnosticFields}
+          caseGuideId={lastReply.current?.context.guideId}
           caseId={caseId}
           onHandoff={(channel) => {
             if (!silent)

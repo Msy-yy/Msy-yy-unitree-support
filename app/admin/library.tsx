@@ -733,8 +733,13 @@ export function Guides({ filters, setFilters }: LibraryProps) {
   const [checks, setChecks] = useState("");
   const matches = filteredEntries(state, filters).filter((e) => {
     if (!checks) return true;
+    if (checks === "procedures") return !!e.procedure;
+    if (checks === "paused")
+      return !!e.procedure && (!e.interactive?.enabled || e.procedure.paused);
+    if (checks === "written") return !e.procedure;
     if (checks === "redacted") return !!checkRelease(e).redactions;
-    if (checks === "images") return !!checkRelease(e).withheld;
+    if (checks === "images")
+      return !!checkRelease(e).withheld || !!e.procedure?.withheld;
     return checks === "references" ? !!e.reference : e.quality === checks;
   });
   const pages = Math.max(1, Math.ceil(matches.length / batchSize));
@@ -775,6 +780,12 @@ export function Guides({ filters, setFilters }: LibraryProps) {
               }}
             >
               <option value="">All guides</option>
+              <option value="procedures">
+                Interactive procedures (
+                {state.entries.filter((e) => e.procedure).length})
+              </option>
+              <option value="paused">Paused procedures</option>
+              <option value="written">Written guides only</option>
               <option value="images">Images withheld</option>
               <option value="redacted">Masked fields</option>
               <option value="references">Unverified references</option>
@@ -888,6 +899,13 @@ export function Guides({ filters, setFilters }: LibraryProps) {
                       <small>
                         {documentName(e)} · {e.section} · v{e.version} ·{" "}
                         {labelText(e.mode)}
+                        {e.procedure && (
+                          <span className="ua-badge ua-blue">
+                            {e.interactive?.enabled && !e.procedure.paused
+                              ? "Interactive"
+                              : "Procedure paused"}
+                          </span>
+                        )}
                       </small>
                     </td>
                     <td title={productText(state, e.products)}>

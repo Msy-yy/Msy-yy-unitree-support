@@ -8,3 +8,4 @@ for (const [source, file] of [
   ["pdfjs-dist/build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
 ])
   copyFileSync("node_modules/" + source, "public/workers/" + file);
+await import("./flow-images.mjs");

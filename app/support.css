@@ -1124,12 +1124,23 @@
   color: #aa321a;
   font-size: 14px;
 }
-.support-access .primary {
+.support-access .primary,
+.support-access .secondary {
   width: 100%;
   min-height: 46px;
   margin-top: 18px;
   border-radius: 12px;
   font-size: 15px;
+}
+.support-access .secondary {
+  margin-top: 10px;
+  border: 1px solid #d9e4f3;
+  color: var(--accent);
+  background: #f8fbff;
+}
+.support-access .secondary:hover {
+  background: #edf4ff;
+  border-color: #b8cef0;
 }
 .team-login .primary:disabled svg {
   animation: sup-spin 1s linear infinite;

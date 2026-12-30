@@ -1,3 +1,5 @@
+import { packKey, publishedPacks } from "./flow-library";
+import type { SopPack } from "../sop-pack";
 // Customer reads never need editor history, raw sources, sessions or issues.
 // Materialize one compact set of projections per revision, shared across cold
 // instances. Each request revalidates the exact source tuple in PostgreSQL.
@@ -25,7 +27,7 @@ export type CaseIndex = {
 };
 type Views = {
   catalog: Catalog;
-  search: Corpus;
+  search: Corpus & { packs: SopPack[] };
   media: string[];
   cases: CaseIndex;
 };
@@ -58,7 +60,8 @@ export function catalogView(
   };
 }
 function project(state: Workspace): Views {
-  const search = released(state);
+  const corpus = released(state);
+  const search = { ...corpus, packs: publishedPacks(state, corpus) };
   const { products, guides } = search;
   const paths = guides
     .flatMap((g) => [
@@ -68,7 +71,10 @@ function project(state: Workspace): Views {
     .filter((v): v is string => !!v && v.startsWith("/api/support/media/"));
   return {
     search,
-    catalog: catalogView(search, state.contacts, state.settings),
+    catalog: {
+      ...catalogView(search, state.contacts, state.settings),
+      flowPacks: search.packs.map(packKey),
+    },
     media: [...new Set(paths)],
     cases: {
       products,
@@ -92,7 +98,7 @@ function project(state: Workspace): Views {
 const format = createHash("sha256")
   .update(
     JSON.stringify([
-      1,
+      2,
       isLive,
       process.env.VERCEL_GIT_COMMIT_SHA,
       process.env.MODEL_ALLOWED_HOSTS,

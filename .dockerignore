@@ -24,3 +24,6 @@ public/workers/
 **/*.key
 **/*.sqlite*
 recovery-data/
+!sop-packs/
+!sop-packs/**
+!scripts/flow-images.mjs

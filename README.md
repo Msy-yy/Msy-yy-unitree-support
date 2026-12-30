@@ -195,3 +195,7 @@ Run `npm test` with `TEST_POSTGRES_URL` set to a local PostgreSQL maintenance da
 ## Credits
 
 NextChat code retains its [MIT license](./LICENSE). The [Unitree wordmark](https://www.unitree.com/images/0079f8938336436e955ea3a98c4e1e59.svg) and [Go2 image](https://www.unitree.com/images/b38e5a46270a40b2889b9b60a6388519_214x202.png) are Unitree brand assets from the [official site](https://www.unitree.com/go2). Confirm branding approval before a public launch.
+
+## Interactive troubleshooting
+
+See [the guide and procedure workflow](./docs/PR_SUMMARY.md) for editing, publishing, withdrawal, privacy checks, interactive routing and deployment. The 225 procedures share the original SOP release boundaries. Only the protected application routes serve current procedures and their reviewed illustrations.

@@ -1,6 +1,14 @@
 import type { Guide, Reply, Product } from "./types";
 
-export type ReportMessage = { text: string; picture?: string; reply?: Reply };
+export type ReportMessage = {
+  text: string;
+  picture?: string;
+  reply?: Reply;
+  widget?: { kind: string };
+  fromSupport?: boolean;
+  diagnostic?: DiagnosticReportFields;
+  prior?: DiagnosticReportFields[];
+};
 export const reportLabels = {
   product: "Product",
   serial: "Serial number",
@@ -14,6 +22,12 @@ export const reportLabels = {
   transcript: "Conversation and displayed steps",
 } as const;
 export type ReportFields = Record<keyof typeof reportLabels, string>;
+export type DiagnosticReportFields = Partial<
+  Pick<
+    ReportFields,
+    "problem" | "evidence" | "findings" | "references" | "serial" | "next"
+  >
+>;
 export type CaseReport = {
   fields: ReportFields;
   created: string;
@@ -46,27 +60,36 @@ export function createReport(
   products: Product[],
   product?: string,
   guide?: Guide,
+  diagnostic?: DiagnosticReportFields,
 ): CaseReport {
   const replies = session.flatMap((m) => (m.reply ? [m.reply] : []));
   const latest = replies.at(-1);
+  const diagnostics = session.flatMap((m) => [
+    ...(m.prior ?? []).filter(
+      (d) => d.references !== (m.diagnostic ?? diagnostic)?.references,
+    ),
+    ...(m.diagnostic ? [m.diagnostic] : []),
+  ]);
+  if (diagnostic) diagnostics.push(diagnostic);
   const customer = session
-    .filter((m) => !m.reply)
+    .filter((m) => !m.reply && !m.widget && !m.fromSupport)
     .map((m) => m.text.trim())
     .filter(Boolean);
   const guides = replies.flatMap((r) => (r.guide ? [r.guide] : []));
   if (guide) guides.push(guide);
   const transcript = session
-    .map((m, i) => {
+    .flatMap((m, i) => {
       const r = m.reply;
+      if (m.widget && !r && !m.text.trim()) return [];
       const prior = session[i - 2]?.reply?.guide;
       const warning =
         prior?.id === r?.guide?.id && prior?.warning === r?.guide?.warning
           ? undefined
           : r?.guide?.warning;
-      return (
-        `${i + 1}. ${r ? "Unitree" : "Customer"}\n` +
-        (r ? lines([m.text, warning, ...shownSteps(r)]) : m.text)
-      );
+      return [
+        `${i + 1}. ${r || m.widget || m.fromSupport ? "Unitree" : "Customer"}\n` +
+          (r ? lines([m.text, warning, ...shownSteps(r)]) : m.text),
+      ];
     })
     .join("\n\n");
   const model = product || latest?.context.product;
@@ -79,10 +102,10 @@ export function createReport(
     )
     .find((sn) => sn && /\d/.test(sn));
   const status =
-    latest?.kind === "solved"
+    !diagnostic && latest?.kind === "solved"
       ? "Customer marked the issue solved."
       : customer.at(-1)?.toLowerCase() === "still unresolved" ||
-          latest?.kind === "contact"
+          (!diagnostic && latest?.kind === "contact")
         ? "Unresolved. Review requested."
         : "Resolution has not been confirmed.";
   const marks = replies
@@ -100,13 +123,17 @@ export function createReport(
     created: new Date().toISOString(),
     fields: {
       product: products.find((p) => p.id === model)?.name || model || "",
-      serial: serial || "",
-      problem: customer[0] || "",
+      serial: diagnostic?.serial || serial || diagnostics.at(-1)?.serial || "",
+      problem: customer[0] || diagnostics[0]?.problem || "",
       evidence: lines([
         marks.at(-1),
         ...reported.filter((t) => t !== customer[0]),
+        ...diagnostics.map((d) => d.evidence),
       ]),
-      findings: findings.join("\n"),
+      findings: lines([
+        findings.join("\n"),
+        ...diagnostics.map((d) => d.findings),
+      ]),
       checks: lines(
         replies.map((r) => {
           const step = shownSteps(r);
@@ -116,14 +143,18 @@ export function createReport(
         }),
       ),
       status,
-      next: lines([latest?.message, latest?.guide?.warning]),
-      references: lines(
-        guides.map((g) => `${g.title} · ${g.id} · v${g.version}`),
-      ),
+      next:
+        diagnostic?.next || lines([latest?.message, latest?.guide?.warning]),
+      references: lines([
+        ...guides.map((g) => `${g.title} · ${g.id} · v${g.version}`),
+        ...diagnostics.map((d) => d.references),
+      ]),
       transcript,
     },
     images: session.flatMap((m, i) =>
       !m.reply &&
+      !m.widget &&
+      !m.fromSupport &&
       m.picture &&
       /^data:image\/(?:jpeg|png);base64,/.test(m.picture)
         ? [{ turn: i + 1, src: m.picture }]

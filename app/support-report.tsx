@@ -22,6 +22,7 @@ import {
   reportFile,
   reportLabels,
   type CaseReport,
+  type DiagnosticReportFields,
   type ReportFields,
   type ReportMessage,
 } from "../lib/report";
@@ -36,6 +37,8 @@ type ContactProps = {
   close: () => void;
   product?: string;
   guide?: Guide;
+  diagnosticFields?: DiagnosticReportFields;
+  caseGuideId?: string;
   caseId: string;
   ticketAdapter?: TicketAdapter;
   onHandoff: (channel: Channel) => void;
@@ -57,6 +60,8 @@ export function ContactPanel({
   close,
   product,
   guide,
+  diagnosticFields,
+  caseGuideId,
   caseId,
   ticketAdapter,
   onHandoff,
@@ -64,7 +69,7 @@ export function ContactPanel({
   const dialog = useRef<HTMLDialogElement>(null);
   const { email, ticket, whatsapp, wechat } = catalog.contacts;
   const [draft, setDraft] = useState(() =>
-    createReport(session, catalog.products, product, guide),
+    createReport(session, catalog.products, product, guide, diagnosticFields),
   );
   const [file, setFile] = useState<Files>();
   const [editing, setEditing] = useState(false);
@@ -81,7 +86,12 @@ export function ContactPanel({
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState<string>();
   const summary = preview ?? redactSummary(handoffSummary(draft.fields));
-  const available = !!session.length && !catalog.team;
+  const available =
+    (session.some(
+      (m) => !m.widget && !!(m.text.trim() || m.picture || m.reply),
+    ) ||
+      Object.values(diagnosticFields ?? {}).some((value) => value?.trim())) &&
+    !catalog.team;
   const canShare = available && catalog.live && !catalog.readOnly;
   const ready = file?.draft === draft ? file : undefined;
   const pending = available && !ready && !problem;
@@ -205,7 +215,7 @@ export function ContactPanel({
       await submitReport({
         id: caseId,
         product,
-        guideId: recent?.id ?? guide?.id,
+        guideId: caseGuideId ?? recent?.id ?? guide?.id,
         reason: "Customer handoff",
         summary: redactSummary(summary),
         consent: true,

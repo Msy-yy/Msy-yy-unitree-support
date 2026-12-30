@@ -1,3 +1,4 @@
+import { checkFlowEdit, adminProcedure } from "./flow-library";
 import { createHash } from "node:crypto";
 import { putIllustration } from "./persistence";
 import { enrichDrafts, infer, privateSearch } from "../inference";
@@ -100,6 +101,7 @@ function saveRevision(state: Workspace, incoming: Entry) {
     status: "draft",
     updatedAt: new Date().toISOString(),
   };
+  checkFlowEdit(entry, state.live, previous);
   if (previous) {
     state.history.unshift(previous);
     state.entries[index] = entry;
@@ -279,7 +281,11 @@ function apply(state: Workspace, op: string, data: unknown) {
       );
       if (!entry || !from) throw new SupportError("Revision not found.", 404);
       // Restoration is never an implicit publication.
-      const restored = saveRevision(state, { ...from, version: entry.version });
+      const restored = saveRevision(state, {
+        ...adminProcedure(from, state.live),
+        procedure: undefined,
+        version: entry.version,
+      });
       trace(
         state,
         "Revision restored as draft",
@@ -342,7 +348,7 @@ export async function administrativeOperation(
       (item) => item.id === id && item.version === version,
     );
     if (!revision) throw new SupportError("Revision not found.", 404);
-    return revision;
+    return adminProcedure(revision, snapshot.live);
   }
   if (op === "testModel" || op === "testTurn") {
     const snapshot = await loadWorkspace();
