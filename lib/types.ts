@@ -75,6 +75,21 @@ export type ModelSetting = {
   enabled: boolean;
 };
 export type Settings = Record<ModelRole, ModelSetting>;
+// A separate projection keeps the public fallback out of every editor and
+// prevents the UI from treating missing settings or drafts as empty records.
+export type RecoveryAdminState = {
+  readOnly: true;
+  guides: Guide[];
+  products: Product[];
+  procedures: {
+    guideId: string;
+    guideIds: string[];
+    id: string;
+    title: string;
+  }[];
+  capturedAt: string;
+  expiresAt: string;
+};
 export type AdminState = {
   helpReview?: {
     version: string;
@@ -240,4 +255,6 @@ export type Result<K extends keyof Requests> = K extends "revision"
               ? { guide: Guide; related: Guide[] }
               : K extends "logout" | "teamLogout"
                 ? { ok: true }
-                : AdminState;
+                : K extends "admin" | "login"
+                  ? AdminState | RecoveryAdminState
+                  : AdminState;

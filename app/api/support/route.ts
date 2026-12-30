@@ -5,6 +5,7 @@ import {
   teamSession,
 } from "../../../lib/server/team";
 import { NextRequest, NextResponse } from "next/server";
+import type { RecoveryAdminState } from "../../../lib/types";
 import {
   administrativeOperation,
   loginState,
@@ -89,23 +90,67 @@ export async function POST(req: NextRequest) {
         return json({ error: "Team sign-in required.", team: true }, 401);
       return json(await teamOperation(req, op, data, user.id));
     }
+    if (op === "logout") {
+      const admin = session(req, "admin");
+      if (!snapshot && admin) await logout(admin.id);
+      const response = json({ ok: true });
+      setSession(req, response, "admin");
+      setSession(req, response, "recovery");
+      return response;
+    }
+    // Never consult the private workspace, mint a normal admin session or
+    // trust one whose revocation cannot be checked while Neon is suspended.
+    if (snapshot && (op === "login" || op === "admin")) {
+      if (op === "login") {
+        await rate(req, "recovery-login", 5, 300, undefined, true);
+        await rate(req, "recovery-total", 40, 300, "all", true);
+        verifyPassword(parse(schema.login, data).password);
+      } else if (!session(req, "recovery")) {
+        return json(
+          { error: "Sign in for read-only access.", readOnly: true },
+          401,
+        );
+      }
+      const { products, guides, capturedAt, expiresAt } = snapshot;
+      const procedures = recoveryPacks(snapshot).flatMap((pack) =>
+        pack.flows.flatMap(({ id, title, guideId, guideIds }) =>
+          guideId
+            ? [{ id, title, guideId, guideIds: guideIds ?? [guideId] }]
+            : [],
+        ),
+      );
+      const response = json({
+        readOnly: true,
+        products,
+        guides,
+        procedures,
+        capturedAt,
+        expiresAt,
+      } satisfies RecoveryAdminState);
+      if (op === "login") {
+        setSession(req, response, "recovery", newSession());
+        setSession(req, response, "admin");
+      }
+      return response;
+    }
     if (
       snapshot &&
       op !== "catalog" &&
       op !== "guide" &&
       op !== "turn" &&
       op !== "agentTurn"
-    ) {
+    )
       throw new SupportError(
-        "The database is temporarily read-only. Admin access and changes are paused. Please try again later.",
+        "Read-only mode is active. Changes and private data require the live database.",
         503,
       );
-    }
     if (op === "login") {
       await rate(req, "login", 10, 300);
       verifyPassword(parse(schema.login, data).password);
       const response = json(await loginState());
       setSession(req, response, "admin", newSession());
+      if (req.cookies.has("unitree_recovery"))
+        setSession(req, response, "recovery");
       return response;
     }
     if (
@@ -180,10 +225,15 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = session(req, "admin");
-    if (op === "logout") {
-      if (admin) await logout(admin.id);
-      const response = json({ ok: true });
-      setSession(req, response, "admin");
+    if (!admin && op === "admin" && session(req, "recovery")) {
+      const response = json(
+        {
+          error:
+            "The database is back online. Sign in again to manage the workspace.",
+        },
+        401,
+      );
+      setSession(req, response, "recovery");
       return response;
     }
     if (!admin)

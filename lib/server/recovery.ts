@@ -9,6 +9,8 @@ import { schema } from "./validation";
 
 /** Public, pre-redacted releases only. This is never an input to loadWorkspace. */
 export type RecoverySnapshot = {
+  capturedAt: string;
+  expiresAt: string;
   products: Product[];
   guides: Guide[];
   contacts: Contacts;
@@ -104,7 +106,13 @@ function readRelease(pin: string) {
       if (image && mediaPath.test(image)) images.add(image.slice(-64));
     }
   }
-  const snapshot: RecoverySnapshot = { products, guides, contacts };
+  const snapshot: RecoverySnapshot = {
+    products,
+    guides,
+    contacts,
+    capturedAt,
+    expiresAt,
+  };
   freeze(snapshot);
   return { pin, start, end, snapshot, images };
 }

@@ -23,8 +23,8 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
-import { api } from "../../lib/api";
-import type { AdminState, Requests } from "../../lib/types";
+import { api, ApiError } from "../../lib/api";
+import type { AdminState, RecoveryAdminState, Requests } from "../../lib/types";
 import { AdminContext, type Operation } from "./context";
 import { Button, Notice } from "./ui";
 import { Activity, Issues, Overview } from "./overview";
@@ -33,6 +33,7 @@ import { GuideEditor } from "./editor";
 import { TestChat } from "./test-chat";
 import { ContactsPage, ModelsPage, ProductsPage } from "./settings";
 import { Collection } from "./collection";
+import { RecoveryLibrary } from "./recovery-library";
 import "./admin.css";
 import "./collection.css";
 
@@ -50,7 +51,17 @@ const pages = {
 };
 type Page = keyof typeof pages;
 
-function Login({ onLogin }: { onLogin: (state: AdminState) => void }) {
+type WorkspaceState = AdminState | RecoveryAdminState;
+
+function Login({
+  onLogin,
+  readOnly,
+  notice,
+}: {
+  onLogin: (state: WorkspaceState) => void;
+  readOnly: boolean;
+  notice: string;
+}) {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
@@ -76,7 +87,11 @@ function Login({ onLogin }: { onLogin: (state: AdminState) => void }) {
         <form className="ua-panel ua-stack" onSubmit={login}>
           <div>
             <h1>Support admin</h1>
-            <p className="ua-muted">Sign in to manage the Unitree Help Center.</p>
+            <p className="ua-muted">
+              {readOnly
+                ? "The database is temporarily unavailable. Use your usual admin password to browse published guides in read-only mode."
+                : notice || "Sign in to manage the Unitree Help Center."}
+            </p>
           </div>
           <input
             type="hidden"
@@ -124,7 +139,9 @@ function routeFromHash() {
 }
 
 export default function AdminPage() {
-  const [state, setState] = useState<AdminState | null>();
+  const [state, setState] = useState<WorkspaceState | null>();
+  const [readOnly, setReadOnly] = useState(false);
+  const [signInNotice, setSignInNotice] = useState("");
   const [route, setRoute] = useState("overview");
   // Keep review filters in memory only. Never put source names or private search terms in a URL.
   const [filters, setFilters] = useState(defaultFilters);
@@ -145,14 +162,20 @@ export default function AdminPage() {
   const page: Page = Object.hasOwn(pages, slug) ? (slug as Page) : "overview";
   const current = pages[page];
 
+  function showSignIn(err: unknown) {
+    setReadOnly(err instanceof ApiError && err.readOnly);
+    setSignInNotice(err instanceof Error ? err.message : "");
+    setState(null);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     api("admin", {}, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setState(result);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setState(null);
+      .catch((err) => {
+        if (!controller.signal.aborted) showSignIn(err);
       });
     readRoute();
     function navigate(event: HashChangeEvent) {
@@ -174,6 +197,21 @@ export default function AdminPage() {
       window.removeEventListener("hashchange", navigate);
     };
   }, []);
+
+  const expiresAt = state && "readOnly" in state ? state.expiresAt : "";
+  useEffect(() => {
+    if (!expiresAt) return;
+    const timer = window.setTimeout(
+      () =>
+        showSignIn(
+          new Error(
+            "This read-only release has expired. Sign in again when the database is available.",
+          ),
+        ),
+      Math.max(0, Date.parse(expiresAt) - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [expiresAt]);
 
   useEffect(() => {
     if (!message) return;
@@ -197,8 +235,9 @@ export default function AdminPage() {
     setError("");
     setMessage("");
     try {
-      const next = (await api(op, data)) as AdminState;
+      const next = (await api(op, data)) as WorkspaceState;
       setState(next);
+      if ("readOnly" in next) return;
       setMessage(success || "");
       return next;
     } catch (err) {
@@ -206,6 +245,20 @@ export default function AdminPage() {
     } finally {
       setBusy(false);
       inFlight.current = false;
+    }
+  }
+
+  async function refreshRecovery() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      setState(await api("admin", {}));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) showSignIn(err);
+      else setError(err instanceof Error ? err.message : "Unable to refresh.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -220,6 +273,8 @@ export default function AdminPage() {
     try {
       await api("logout", {});
       setFilters(defaultFilters);
+      setReadOnly(!!state && "readOnly" in state);
+      setSignInNotice("");
       setState(null);
       setMessage("");
       setError("");
@@ -237,7 +292,17 @@ export default function AdminPage() {
         <LoaderCircle className="ua-spin" aria-label="Loading admin" />
       </div>
     );
-  if (state === null) return <Login onLogin={setState} />;
+  if (state === null) return <Login readOnly={readOnly} notice={signInNotice} onLogin={setState} />;
+  if ("readOnly" in state)
+    return (
+      <RecoveryLibrary
+        state={state}
+        onLogout={logout}
+        onRefresh={refreshRecovery}
+        busy={busy}
+        error={error}
+      />
+    );
 
   const open = state.issues.filter((issue) => issue.status !== "resolved").length;
   const isEditor = page === "guides" && !!detail && detail !== "filter";
