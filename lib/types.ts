@@ -95,6 +95,7 @@ export type AdminState = {
 export type Catalog = {
   retentionDays?: number;
   team?: boolean;
+  degraded?: boolean;
   products: Product[];
   contacts: Contacts;
   vision: boolean;
@@ -152,9 +153,51 @@ export type Reply = {
   related?: Guide[];
   reason?: string;
 };
+export type AgentTurnInput = {
+  text: string;
+  product?: string;
+  activeSop?: {
+    packId: string;
+    flowId: string;
+    currentNodeId: string;
+    currentNodeTitle: string;
+    currentNodeBody?: string;
+    trailSummary?: string;
+  };
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
+};
+export type AgentUiAction =
+  | { type: "none" }
+  | {
+      type: "launch_flow";
+      packId: string;
+      flowId: string;
+      nodeId?: string;
+      reason?: string;
+    }
+  | {
+      type: "triage_card";
+      packId: string;
+      prompt: string;
+      candidates: Array<{
+        packId: string;
+        flowId: string;
+        title: string;
+        category?: string;
+        reason: string;
+      }>;
+    }
+  | { type: "escalate_contact"; reason: string };
+export type AgentTurnReply = {
+  message: string;
+  product?: string;
+  uiAction: AgentUiAction;
+  mode: "llm" | "local";
+};
 export type Requests = {
   catalog: {};
   turn: Turn;
+  agentTurn: AgentTurnInput;
   guide: { id: string; product?: string };
   login: { password: string };
   teamLogin: { password: string };
@@ -185,8 +228,10 @@ export type Result<K extends keyof Requests> = K extends "revision"
         ? Catalog
         : K extends "turn"
           ? Reply
-          : K extends "guide"
-            ? { guide: Guide; related: Guide[] }
-            : K extends "logout" | "teamLogout"
-              ? { ok: true }
-              : AdminState;
+          : K extends "agentTurn"
+            ? AgentTurnReply
+            : K extends "guide"
+              ? { guide: Guide; related: Guide[] }
+              : K extends "logout" | "teamLogout"
+                ? { ok: true }
+                : AdminState;

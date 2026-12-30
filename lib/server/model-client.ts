@@ -115,6 +115,45 @@ const tasks = {
   segment: z
     .object({ headings: z.array(z.string()), keywords: z.array(z.string()) })
     .strict(),
+  agent: z
+    .object({
+      message: z.string().trim().min(1).max(4000),
+      uiAction: z.discriminatedUnion("type", [
+        z.object({ type: z.literal("none") }).strict(),
+        z
+          .object({
+            type: z.literal("launch_flow"),
+            packId: z.string(),
+            flowId: z.string(),
+          })
+          .strict(),
+        z
+          .object({
+            type: z.literal("triage_card"),
+            prompt: z.string().trim().min(1).max(1000),
+            candidates: z
+              .array(
+                z
+                  .object({
+                    packId: z.string(),
+                    flowId: z.string(),
+                    reason: z.string().trim().min(1).max(1000),
+                  })
+                  .strict(),
+              )
+              .min(2)
+              .max(4),
+          })
+          .strict(),
+        z
+          .object({
+            type: z.literal("escalate_contact"),
+            reason: z.string().trim().min(1).max(1000),
+          })
+          .strict(),
+      ]),
+    })
+    .strict(),
 };
 type Task = keyof typeof tasks;
 
@@ -162,7 +201,7 @@ export async function structured<T extends Task>(
         ...(/^gpt-6-luna(?:-|$)/i.test(setting.model)
           ? { reasoning: { effort: "none" } }
           : {}),
-        max_output_tokens: task === "segment" ? 1200 : 512,
+        max_output_tokens: task === "segment" || task === "agent" ? 1200 : 512,
       },
       signal,
     );
@@ -210,7 +249,7 @@ export async function structured<T extends Task>(
               : text,
           },
         ],
-        max_tokens: task === "segment" ? 1200 : 512,
+        max_tokens: task === "segment" || task === "agent" ? 1200 : 512,
         response_format: { type: "json_object" },
         ...params,
       },

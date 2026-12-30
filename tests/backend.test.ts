@@ -45,6 +45,7 @@ test("support API: access boundaries, review workflow and handoff queue", async 
   };
   const catalog = await post("catalog", {});
   assert.equal(catalog.code, 200);
+  assert.equal(catalog.data.degraded, undefined);
   assert.doesNotMatch(JSON.stringify(catalog.data), /sourceName|history|settings|audit|SENTINEL/);
   assert.equal((await post("admin", {}, catalog.cookie)).code, 401);
   assert.equal((await post("save", {}, catalog.cookie)).code, 401);

@@ -26,6 +26,7 @@ import {
   ImagePlus,
   LoaderCircle,
   LogOut,
+  ListChecks,
   Plus,
   Search,
   ShieldCheck,
@@ -39,8 +40,10 @@ import {
 import { ContactPanel } from "./support-report";
 import { reportEvent } from "../lib/cases";
 import { api, TEAM_SIGN_IN_REQUIRED } from "../lib/api";
+import { localSopCatalog } from "../lib/local-catalog";
 import { ChatControllerPool } from "../lib/controller";
 import type {
+  AgentTurnInput,
   Catalog,
   Context,
   Guide,
@@ -49,6 +52,23 @@ import type {
   Turn,
 } from "../lib/types";
 import { compressImage, readScreenshot } from "../lib/image";
+import { findSopFlow, getSopNode, validateSopPack } from "../lib/sop-pack";
+import type { SopPack, SopSessionState } from "../lib/sop-pack";
+import {
+  advanceGuideStep,
+  diagnosticTicketFields,
+  hasDiagnosticTrail,
+  nodeBody,
+  nodeTitle,
+  sopPackIdForProduct,
+} from "../lib/sop-widget";
+import {
+  SopTriageCard,
+  SopWidgetLoader,
+  type SopFocusMedia,
+  type TriageCandidate,
+} from "./components/SopWidget";
+import "./components/sop-widget.css";
 import "./support.css";
 
 const prompts = [
@@ -56,12 +76,63 @@ const prompts = [
   { icon: Wifi, text: "Fix a connection issue" },
   { icon: BatteryMedium, text: "Check battery status" },
 ];
+type MessageWidget =
+  | {
+      kind: "sop";
+      packId: string;
+      flowId: string;
+      initialNodeId?: string;
+    }
+  | {
+      kind: "triage";
+      candidates: TriageCandidate[];
+      mode?: "triage" | "catalog";
+      prompt?: string;
+    };
 type Message = {
   text: string;
   picture?: string;
   reply?: Reply;
+  widget?: MessageWidget;
+  fromSupport?: boolean;
   error?: boolean;
 };
+type DiagnosticContext = { pack: SopPack; state: SopSessionState };
+
+function detectAgentProduct(value = "") {
+  const text = value.toLowerCase();
+  if (/(?<![a-z0-9])a2w?(?![a-z0-9])/.test(text)) return "a2" as const;
+  if (/(?<![a-z0-9])g1(?:\s*edu)?(?![a-z0-9])/.test(text)) return "g1" as const;
+  if (/(?<![a-z0-9])h2(?![a-z0-9])/.test(text)) return "h2" as const;
+  if (/(?<![a-z0-9])r1(?![a-z0-9])/.test(text)) return "r1" as const;
+  return undefined;
+}
+const SOP_CATALOG: TriageCandidate[] = [
+  {
+    packId: "a2",
+    flowId: "2-1-network-connection-related-errors",
+    title: "Network connection errors",
+    category: "A2 / A2W",
+  },
+  {
+    packId: "g1",
+    flowId: "1-4-machine-type-selection-instructions",
+    title: "Machine type selection",
+    category: "G1",
+  },
+  {
+    packId: "h2",
+    flowId: "2-1-network-connection-related-errors",
+    title: "Network connection errors",
+    category: "H2",
+  },
+  {
+    packId: "r1",
+    flowId: "2-1-network-connection-related-errors",
+    title: "Network connection errors",
+    category: "R1",
+  },
+];
 type Article = {
   guide: Guide;
   related: Guide[];
@@ -334,6 +405,56 @@ function PictureViewer({ src, close }: { src: string; close: () => void }) {
     </Modal>
   );
 }
+function SopMediaPanel({
+  media,
+  close,
+  zoom,
+}: {
+  media: SopFocusMedia;
+  close: () => void;
+  zoom: (src: string) => void;
+}) {
+  const [missing, setMissing] = useState(false);
+  return (
+    <aside className="guide sop-media-panel" aria-label="SOP step image">
+      <div className="guide-top">
+        <span>
+          <ListChecks size={18} /> Interactive SOP
+        </span>
+        <button aria-label="Close SOP image" className="circle" onClick={close}>
+          <X size={21} />
+        </button>
+      </div>
+      <h2>{media.title}</h2>
+      <div className="scope">
+        {media.packId.toUpperCase()}
+        <span>{media.flowId}</span>
+      </div>
+      <figure className="sop-art">
+        {missing ? (
+          <p role="status">This image is unavailable. See the step in the chat.</p>
+        ) : (
+          <button
+            className="guide-img"
+            aria-label={"Enlarge " + media.title}
+            onClick={() => zoom(media.url)}
+          >
+            <img
+              src={media.url}
+              alt={media.label ?? media.title}
+              onError={() => setMissing(true)}
+            />
+            <ZoomIn size={17} />
+          </button>
+        )}
+        <figcaption>
+          <span>{media.label ?? media.nodeId}</span>
+        </figcaption>
+      </figure>
+    </aside>
+  );
+}
+
 function ReferenceNote({ g }: { g: Guide }) {
   if (!g.reference) return null;
   const label =
@@ -363,6 +484,18 @@ function DraftNotice() {
       <span>
         <strong>Internal drafts</strong> · For review only. Do not operate
         hardware.
+      </span>
+    </div>
+  );
+}
+
+function DegradedNotice() {
+  return (
+    <div className="draft-notice" role="status">
+      <CircleAlert size={16} />
+      <span>
+        <strong>Offline SOP mode</strong> · Interactive troubleshooting guides
+        remain available.
       </span>
     </div>
   );
@@ -561,7 +694,13 @@ function TeamSignIn({ enter }: { enter: (catalog: Catalog) => void }) {
 }
 
 type Screen =
-  Catalog | "checking" | "locked" | "offline" | "signingOut" | "retrySignOut";
+  | Catalog
+  | "checking"
+  | "locked"
+  | "offline"
+  | "local"
+  | "signingOut"
+  | "retrySignOut";
 
 export default function Support() {
   const [screen, setScreen] = useState<Screen>("checking");
@@ -617,6 +756,10 @@ export default function Support() {
     }
   }
 
+  if (screen === "local")
+    return (
+      <Chat initial={localSopCatalog()} signOut={signOut} initialCatalogOpen />
+    );
   if (typeof screen !== "string")
     return <Chat initial={screen} signOut={signOut} />;
   const retryLogout = screen === "retrySignOut";
@@ -637,6 +780,11 @@ export default function Support() {
           >
             {retryLogout ? "Retry sign-out" : "Try again"}
           </button>
+          {!retryLogout && (
+            <button className="secondary" onClick={() => setScreen("local")}>
+              <BookOpen size={17} /> Browse local SOP guides
+            </button>
+          )}
         </div>
       ) : (
         <div className="working" role="status">
@@ -648,12 +796,24 @@ export default function Support() {
   );
 }
 
-function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
+function Chat({
+  initial,
+  signOut,
+  initialCatalogOpen = false,
+}: {
+  initial: Catalog;
+  signOut: () => void;
+  initialCatalogOpen?: boolean;
+}) {
   const [catalog, setCatalog] = useState(initial);
   const [modal, setModal] = useState<
     "model" | "contact" | "privacy" | "image" | null
   >(null);
-  const [session, setSession] = useState<Message[]>([]);
+  const [session, setSession] = useState<Message[]>(() =>
+    initialCatalogOpen
+      ? [{ text: "", widget: { kind: "triage", candidates: SOP_CATALOG } }]
+      : [],
+  );
   const [product, setProduct] = useState<string>();
   const [caseId, setCaseId] = useState(() => crypto.randomUUID());
   const lastReply = useRef<Reply | undefined>(undefined);
@@ -687,6 +847,11 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
   const [notice, setNotice] = useState("");
   const [zoomed, setZoomed] = useState("");
   const [article, setArticle] = useState<Article>();
+  const [desktop, setDesktop] = useState(false);
+  const [sopMedia, setSopMedia] = useState<SopFocusMedia>();
+  const [diagnostic, setDiagnostic] = useState<DiagnosticContext>();
+  const sopPacks = useRef(new Map<string, SopPack>());
+  const sopPackRequests = useRef(new Map<string, Promise<SopPack>>());
   const [opening, setOpening] = useState(false);
   const [drag, setDrag] = useState(false);
   const photo = useRef<HTMLInputElement>(null);
@@ -706,6 +871,70 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setZoomed(src);
     setModal("image");
   };
+  const loadSopPack = useCallback(async (requestedId: string) => {
+    const packId = sopPackIdForProduct(requestedId);
+    if (!packId) throw new Error("No interactive SOP pack is available for this model.");
+    const cached = sopPacks.current.get(packId);
+    if (cached) return cached;
+    const pending = sopPackRequests.current.get(packId);
+    if (pending) return pending;
+    const request = fetch(`/sop-packs/${packId}/${packId}.sop.json`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load the interactive SOP pack.");
+        const data: unknown = await response.json();
+        const validation = validateSopPack(data);
+        if (!validation.valid) throw new Error("The interactive SOP pack is invalid.");
+        const pack = data as SopPack;
+        sopPacks.current.set(packId, pack);
+        return pack;
+      });
+    sopPackRequests.current.set(packId, request);
+    try {
+      return await request;
+    } finally {
+      if (sopPackRequests.current.get(packId) === request)
+        sopPackRequests.current.delete(packId);
+    }
+  }, []);
+  const handleSopStateChange = useCallback(
+    (packId: string, _flowId: string, state: SopSessionState) => {
+      const id = sopPackIdForProduct(packId);
+      const pack = id ? sopPacks.current.get(id) : undefined;
+      if (!pack) return;
+      setDiagnostic((current) =>
+        current?.state === state ? current : { pack, state },
+      );
+    },
+    [],
+  );
+  const openSopSupport = useCallback((pack: SopPack, state: SopSessionState) => {
+    setDiagnostic({ pack, state });
+    setModal("contact");
+  }, []);
+  const openSopPicture = useCallback((image: SopFocusMedia) => {
+    setZoomed(image.url);
+    setModal("image");
+  }, []);
+  const focusSopMedia = useCallback((image: SopFocusMedia | undefined) => {
+    setSopMedia(image);
+    if (image) setArticle(undefined);
+  }, []);
+  const closeSopMedia = useCallback(() => setSopMedia(undefined), []);
+  const openSopCatalog = useCallback(() => {
+    setArticle(undefined);
+    setSopMedia(undefined);
+    setSession((items) => [
+      ...items,
+      { text: "", widget: { kind: "triage", candidates: SOP_CATALOG } },
+    ]);
+  }, []);
+  useEffect(() => {
+    const query = matchMedia("(min-width:1024px)");
+    const update = () => setDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const closeGuide = useCallback(() => {
     dismissed.current = article?.guide.id || "";
     guideId.current++;
@@ -724,7 +953,10 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setOpening(true);
     try {
       const result = await api("guide", { id, product: p });
-      if (guideId.current === run) setArticle(result);
+      if (guideId.current === run) {
+        setSopMedia(undefined);
+        setArticle(result);
+      }
     } catch (e) {
       if (guideId.current === run) {
         setArticle(undefined);
@@ -818,6 +1050,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     setSession([]);
     setProduct(undefined);
     setCtx({});
+    setDiagnostic(undefined);
+    setSopMedia(undefined);
     closeGuide();
     setNotice("");
   }
@@ -869,12 +1103,101 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       clearPhoto();
     }
     setNotice("");
+    setSopMedia(undefined);
     setBusy(true);
     guideId.current++;
     setOpening(false);
     const message = { text: input, picture: image };
     setSession((items) => [...items, message]);
+    const diagnosticFlow = diagnostic
+      ? findSopFlow(diagnostic.pack, diagnostic.state.activeFlowId)
+      : undefined;
+    const diagnosticNode =
+      diagnostic && diagnosticFlow
+        ? getSopNode(diagnosticFlow, diagnostic.state.currentNodeId)
+        : undefined;
+    const diagnosticPackId = diagnostic
+      ? [...sopPacks.current.entries()].find(
+          ([, pack]) => pack === diagnostic.pack,
+        )?.[0]
+      : undefined;
+    const activeSop: AgentTurnInput["activeSop"] =
+      diagnostic && diagnosticFlow && diagnosticNode && diagnosticPackId
+        ? {
+            packId: diagnosticPackId,
+            flowId: diagnosticFlow.id,
+            currentNodeId: diagnostic.state.currentNodeId,
+            currentNodeTitle: nodeTitle(
+              diagnosticNode,
+              diagnosticNode.text?.split("\n", 1)[0] ||
+                diagnostic.state.currentNodeId,
+            ).slice(0, 300),
+            currentNodeBody:
+              nodeBody(diagnosticNode).slice(0, 6000) || undefined,
+            trailSummary:
+              diagnostic.state.history
+                .filter((item) => !item.measurement)
+                .slice(-8)
+                .map((item) => `${item.nodeTitle}: ${item.choiceLabel}`)
+                .join("\n")
+                .slice(0, 2000) || undefined,
+          }
+        : undefined;
+    const agentProduct =
+      detectAgentProduct(input) ??
+      sopPackIdForProduct(selected) ??
+      sopPackIdForProduct(activeSop?.packId);
+    const useAgent =
+      !action &&
+      !image &&
+      !article &&
+      !ctx.guideId &&
+      !ctx.triage &&
+      !!agentProduct;
+    const history: AgentTurnInput["history"] = session
+      .filter((item) => item.text.trim())
+      .slice(-12)
+      .map((item) => ({
+        role:
+          item.reply || item.widget || item.fromSupport
+            ? "assistant"
+            : "user",
+        text: item.text.trim().slice(0, 2000),
+      }));
     try {
+      if (useAgent) {
+        const result = await api(
+          "agentTurn",
+          { text: input, product: agentProduct, activeSop, history },
+          controller.signal,
+        );
+        if (String(serial.current) !== id) return;
+        const uiAction = result.uiAction;
+        const widget: MessageWidget | undefined =
+          uiAction.type === "launch_flow"
+            ? {
+                kind: "sop",
+                packId: uiAction.packId,
+                flowId: uiAction.flowId,
+              }
+            : uiAction.type === "triage_card"
+              ? {
+                  kind: "triage",
+                  mode: "triage",
+                  prompt: uiAction.prompt,
+                  candidates: uiAction.candidates,
+                }
+              : undefined;
+        const resolvedProduct = result.product ?? agentProduct;
+        setProduct(resolvedProduct);
+        setCtx({ product: resolvedProduct });
+        setArticle(undefined);
+        setSession((items) => [
+          ...items,
+          { text: result.message, widget, fromSupport: true },
+        ]);
+        return;
+      }
       const result = await api(
         "turn",
         {
@@ -948,6 +1271,24 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
       if (String(serial.current) === id) setBusy(false);
     }
   }
+  function nextLocalGuideStep(index: number) {
+    const message = session[index];
+    if (!message?.reply) return;
+    const next = advanceGuideStep(message.reply);
+    if (!next) return;
+    lastReply.current = next;
+    setCtx(next.context);
+    setSession((items) =>
+      items.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, reply: next } : item,
+      ),
+    );
+    setArticle((current) =>
+      current && next.guide && current.guide.id === next.guide.id
+        ? { ...current, step: next.context.step }
+        : current,
+    );
+  }
   function select(id?: string) {
     close();
     if (ctx.question && id && ctx.clarification) {
@@ -956,6 +1297,8 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
     } else if (id !== product) {
       setProduct(id);
       setCtx({ product: id });
+      setDiagnostic(undefined);
+      setSopMedia(undefined);
       if (article) closeGuide();
       if (session.length) {
         newCase();
@@ -1113,14 +1456,27 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           {t}
         </button>
       ))}
+      <button
+        type="button"
+        onClick={openSopCatalog}
+        disabled={reading || busy}
+      >
+        <ListChecks size={16} />
+        Browse SOP flows
+      </button>
     </div>
   );
+  const showSopPanel = desktop && !!sopMedia;
+  const diagnosticFields =
+    diagnostic && hasDiagnosticTrail(diagnostic.state)
+      ? diagnosticTicketFields(diagnostic.pack, diagnostic.state)
+      : undefined;
   return (
     <main
       className={
         "sup " +
         (isChat ? "chatting" : "start") +
-        (article ? " with-guide" : "") +
+        (article || showSopPanel ? " with-guide" : "") +
         (catalog.team ? " team" : "")
       }
     >
@@ -1155,6 +1511,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           )}
         </nav>
       </header>
+      {catalog.degraded && !catalog.team && <DegradedNotice />}
       {catalog.team && <DraftNotice />}
       {!isChat ? (
         <div className="home-stage">
@@ -1191,7 +1548,54 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                     active = i === session.length - 1 && !busy,
                     g = r?.guide,
                     idx = r?.context.step ?? 0;
-                  if (!r)
+                  if (m.widget) {
+                    const widget = m.widget;
+                    return (
+                      <div
+                        className="from-support sop-message"
+                        key={i}
+                        ref={active ? latest : undefined}
+                      >
+                        <div className="assistant-label">
+                          <span>
+                            <img src="/unitree.svg" alt="Unitree" />
+                          </span>
+                          Support
+                        </div>
+                        {m.text ? <p>{m.text}</p> : null}
+                        {widget.kind === "sop" ? (
+                          <SopWidgetLoader
+                            candidate={{
+                              packId: widget.packId,
+                              flowId: widget.flowId,
+                              title: widget.flowId,
+                            }}
+                            initialNodeId={widget.initialNodeId}
+                            loadPack={loadSopPack}
+                            onOpenPicture={openSopPicture}
+                            onFocusMedia={focusSopMedia}
+                            onStateChange={handleSopStateChange}
+                            onOpenSupport={openSopSupport}
+                          />
+                        ) : (
+                          <SopTriageCard
+                            mode={widget.mode ?? "catalog"}
+                            prompt={
+                              widget.prompt ??
+                              "Choose a guided procedure. Steps run instantly on this device."
+                            }
+                            candidates={widget.candidates}
+                            loadPack={loadSopPack}
+                            onOpenPicture={openSopPicture}
+                            onFocusMedia={focusSopMedia}
+                            onStateChange={handleSopStateChange}
+                            onOpenSupport={openSopSupport}
+                          />
+                        )}
+                      </div>
+                    );
+                  }
+                  if (!r && !m.fromSupport)
                     return (
                       <div className="from-user" key={i}>
                         <div>
@@ -1200,6 +1604,22 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                           )}
                           {m.text}
                         </div>
+                      </div>
+                    );
+                  if (!r)
+                    return (
+                      <div
+                        className="from-support"
+                        key={i}
+                        ref={active ? latest : undefined}
+                      >
+                        <div className="assistant-label">
+                          <span>
+                            <img src="/unitree.svg" alt="Unitree" />
+                          </span>
+                          Support
+                        </div>
+                        <p>{m.text}</p>
                       </div>
                     );
                   const step =
@@ -1347,7 +1767,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
                               {step && idx + 1 < g.steps.length && (
                                 <button
                                   className="primary"
-                                  onClick={() => void send("Next step", "next")}
+                                  onClick={() => nextLocalGuideStep(i)}
                                 >
                                   Next step <ArrowRight size={15} />
                                 </button>
@@ -1407,6 +1827,14 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
               zoom={zoom}
             />
           )}
+          {!article && showSopPanel && sopMedia && (
+            <SopMediaPanel
+              key={`${sopMedia.packId}/${sopMedia.flowId}/${sopMedia.nodeId}/${sopMedia.url}`}
+              media={sopMedia}
+              close={closeSopMedia}
+              zoom={zoom}
+            />
+          )}
           {opening && (
             <div className="sup-toast" role="status">
               Opening guide…
@@ -1447,6 +1875,7 @@ function Chat({ initial, signOut }: { initial: Catalog; signOut: () => void }) {
           session={session}
           product={product}
           guide={article?.guide || session.at(-1)?.reply?.guide}
+          diagnosticFields={diagnosticFields}
           caseId={caseId}
           onHandoff={(channel) => {
             if (!silent)

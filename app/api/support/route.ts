@@ -11,6 +11,8 @@ import {
   logout,
 } from "../../../lib/server/admin";
 import { catalog, customerTurn, getGuide } from "../../../lib/server/customer";
+import { localSopCatalog } from "../../../lib/local-catalog";
+import { sopAgentTurn } from "../../../lib/server/sop-agent";
 import {
   digest,
   verifyTeamPassword,
@@ -44,8 +46,26 @@ function json(value: unknown, status = 200) {
 export async function POST(req: NextRequest) {
   try {
     validateRequest(req);
-    await rate(req, "requests", 300, 60);
     const { op, data } = parse(body, await readBody(req, 4_000_000));
+    if (!teamMode && op === "catalog") {
+      let data: Awaited<ReturnType<typeof catalog>>;
+      try {
+        await rate(req, "requests", 300, 60);
+        data = await catalog();
+      } catch (error) {
+        if (error instanceof SupportError) throw error;
+        console.error(
+          "[support:catalog]",
+          error instanceof Error ? error.name : "Storage error",
+        );
+        return json(localSopCatalog());
+      }
+      const visitor = session(req, "visitor") || newSession();
+      const response = json(data);
+      setSession(req, response, "visitor", visitor);
+      return response;
+    }
+    await rate(req, "requests", 300, 60);
     if (teamMode) {
       if (op === "teamLogin") {
         await rate(req, "team-login", 25, 300);
@@ -77,7 +97,7 @@ export async function POST(req: NextRequest) {
       setSession(req, response, "admin", newSession());
       return response;
     }
-    if (op === "catalog" || op === "turn" || op === "guide") {
+    if (op === "catalog" || op === "turn" || op === "agentTurn" || op === "guide") {
       const visitor = session(req, "visitor") || newSession();
       let response: NextResponse;
       if (op === "turn") {
@@ -86,6 +106,11 @@ export async function POST(req: NextRequest) {
         const input = parse(schema.turn, data);
         if (input.image) await rate(req, "images", 12, 60);
         response = json(await customerTurn(input, visitor.id));
+      } else if (op === "agentTurn") {
+        await rate(req, "turns", 100, 60);
+        await rate(req, "chat", 35, 60, visitor.id);
+        const input = parse(schema.agentTurn, data);
+        response = json(await sopAgentTurn(input, req.signal));
       } else if (op === "guide") {
         const { id, product } = parse(schema.guide, data);
         response = json(await getGuide(id, product));

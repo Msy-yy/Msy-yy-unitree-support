@@ -1,0 +1,4487 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "product": "Unitree R1",
+    "version": "2026-12",
+    "lang": "en",
+    "global_safety_notice": "Before any hardware repair, power off the robot and disconnect the battery. Never connect or disconnect any cable while the unit is powered on (no hot-plugging). After any motor, limb, or module replacement, run joint calibration on first power-up."
+  },
+  "context_fields": [
+    {
+      "id": "sn",
+      "label": "Robot SN",
+      "type": "text"
+    }
+  ],
+  "lookups": {},
+  "flows": [
+    {
+      "id": "1-1-how-to-upload-device-logs",
+      "type": "subflow",
+      "category": "Product Introduction",
+      "title": "How to upload device logs",
+      "triggers": [
+        "upload device logs",
+        "retrieve device logs",
+        "upload robot logs"
+      ],
+      "entry": "open_device",
+      "nodes": {
+        "open_device": {
+          "type": "action",
+          "title": "Open the Device page",
+          "app_path": "Unitree Explorer > Device",
+          "body": "In the app, click \"Device\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "Device page",
+              "url": "/sop-packs/r1/assets/image2.png"
+            },
+            {
+              "type": "image",
+              "label": "Click Device",
+              "url": "/sop-packs/r1/assets/image3.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Upload device logs",
+              "next": "click_upload_logs"
+            }
+          ]
+        },
+        "click_upload_logs": {
+          "type": "action",
+          "title": "Click \"Upload device logs\"",
+          "body": "Click \"Upload device logs\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "Upload device logs",
+              "url": "/sop-packs/r1/assets/image4.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Confirm",
+              "next": "confirm"
+            }
+          ]
+        },
+        "confirm": {
+          "type": "action",
+          "title": "Confirm",
+          "body": "Click Confirm.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Confirm",
+              "url": "/sop-packs/r1/assets/image5.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Retrieve logs",
+              "next": "retrieve_logs"
+            }
+          ]
+        },
+        "retrieve_logs": {
+          "type": "action",
+          "title": "Retrieve logs",
+          "body": "Click retrieving logs (this step cannot be skipped).",
+          "media": [
+            {
+              "type": "image",
+              "label": "Retrieving logs",
+              "url": "/sop-packs/r1/assets/image6.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Wait for completion",
+              "next": "wait_complete"
+            }
+          ]
+        },
+        "wait_complete": {
+          "type": "action",
+          "title": "Wait for log acquisition",
+          "body": "Wait until \"Log acquisition Successful\" is displayed; this indicates that the retrieval is complete.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Log acquisition successful",
+              "url": "/sop-packs/r1/assets/image7.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Upload Logs",
+              "next": "click_upload"
+            }
+          ]
+        },
+        "click_upload": {
+          "type": "action",
+          "title": "Click \"Upload Logs\"",
+          "body": "Click \"Upload Logs\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "Upload Logs",
+              "url": "/sop-packs/r1/assets/image8.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Select log package",
+              "next": "select_package"
+            }
+          ]
+        },
+        "select_package": {
+          "type": "action",
+          "title": "Select log package and upload",
+          "body": "Select the log package to upload, then click Confirm to upload.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Select log package",
+              "url": "/sop-packs/r1/assets/image9.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Upload complete",
+              "next": "upload_done"
+            }
+          ]
+        },
+        "upload_done": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The upload is complete when \"Upload successful\" appears.",
+          "body": "Device logs have been uploaded successfully for after-sales diagnosis."
+        }
+      }
+    },
+    {
+      "id": "1-2-how-to-upload-app-logs",
+      "type": "subflow",
+      "category": "Product Introduction",
+      "title": "How to upload app logs",
+      "triggers": [
+        "upload app logs",
+        "app logs",
+        "cannot connect to robot"
+      ],
+      "entry": "open_my",
+      "nodes": {
+        "open_my": {
+          "type": "action",
+          "title": "Tap \"My\"",
+          "body": "If you are repeatedly unable to connect to the robot, you can upload the app logs. Tap \"My\" (accessible even when not connected to a robot).",
+          "media": [
+            {
+              "type": "image",
+              "label": "My tab",
+              "url": "/sop-packs/r1/assets/image10.png"
+            },
+            {
+              "type": "image",
+              "label": "Tap My",
+              "url": "/sop-packs/r1/assets/image11.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: About App",
+              "next": "about_app"
+            }
+          ]
+        },
+        "about_app": {
+          "type": "action",
+          "title": "Click \"About App\"",
+          "body": "Click \"About App\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "About App",
+              "url": "/sop-packs/r1/assets/image12.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Upload Logs",
+              "next": "click_upload"
+            }
+          ]
+        },
+        "click_upload": {
+          "type": "action",
+          "title": "Click \"Upload Logs\"",
+          "body": "Click \"Upload Logs\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "Upload Logs",
+              "url": "/sop-packs/r1/assets/image13.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Select date",
+              "next": "expand_menu"
+            }
+          ]
+        },
+        "expand_menu": {
+          "type": "action",
+          "title": "Expand the drop-down menu",
+          "body": "Expand the drop-down menu.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Expand drop-down",
+              "url": "/sop-packs/r1/assets/image14.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Select the issue date",
+              "next": "select_date"
+            }
+          ]
+        },
+        "select_date": {
+          "type": "action",
+          "title": "Select the date when the issue occurred",
+          "body": "Select the date when the issue occurred.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Select date",
+              "url": "/sop-packs/r1/assets/image15.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Upload",
+              "next": "upload_done"
+            }
+          ]
+        },
+        "upload_done": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Click OK to upload the app logs.",
+          "body": "App logs have been uploaded successfully for after-sales diagnosis."
+        }
+      }
+    },
+    {
+      "id": "1-4-remote-ota-preparation",
+      "type": "subflow",
+      "category": "Product Introduction",
+      "title": "Remote OTA preparation",
+      "triggers": [
+        "remote OTA",
+        "OTA preparation",
+        "firmware upgrade"
+      ],
+      "entry": "connect_wifi",
+      "nodes": {
+        "connect_wifi": {
+          "type": "action",
+          "title": "Connect to the robot via Wi-Fi",
+          "body": "During after-sales support, if it becomes necessary to assist with a device firmware upgrade via remote OTA (Over-the-Air) updates, ensure the relevant permissions are enabled in the client app beforehand. Connect to the robot via Wi-Fi.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Connect via Wi-Fi",
+              "url": "/sop-packs/r1/assets/image16.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Next: Enable remote access and OTA",
+              "next": "enable_permissions"
+            }
+          ]
+        },
+        "enable_permissions": {
+          "type": "action",
+          "title": "Enable remote access and OTA permissions",
+          "body": "Click \"Device\" — \"Security Configuration\", then enable the toggles for public network remote access and OTA permissions.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Security Configuration",
+              "url": "/sop-packs/r1/assets/image17.png"
+            },
+            {
+              "type": "image",
+              "label": "Enable toggles",
+              "url": "/sop-packs/r1/assets/image18.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Done",
+              "next": "ready"
+            }
+          ]
+        },
+        "ready": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Public network remote access and OTA permissions are enabled; the device is ready for remote OTA upgrade.",
+          "body": "The client app is now configured to allow remote OTA firmware upgrades during after-sales support."
+        }
+      }
+    },
+    {
+      "id": "2-1-network-connection-related-errors",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "Network Connection-Related Errors",
+      "triggers": [
+        "network connection error",
+        "AP mode fails",
+        "WiFi setup fails",
+        "failed to connect to robot",
+        "failed to register with cloud"
+      ],
+      "entry": "which_step",
+      "nodes": {
+        "which_step": {
+          "type": "question",
+          "title": "Identify the failing setup step",
+          "body": "Once the AP and Wi-Fi settings have been configured, the system returns to the main interface and attempts to establish a LAN connection with the robot. Identify which step of the setup fails. Note: the English version will also display Chinese.",
+          "options": [
+            {
+              "label": "AP mode fails at step 3",
+              "next": "ap_step3"
+            },
+            {
+              "label": "WiFi mode fails at step 1",
+              "next": "wifi_step1"
+            },
+            {
+              "label": "WiFi step 2: failed to register with the cloud",
+              "next": "wifi_step2"
+            },
+            {
+              "label": "WiFi step 3: failed to connect to the robot",
+              "next": "wifi_step3"
+            },
+            {
+              "label": "App shows a \"Failed to Connect to Robot\" dialog",
+              "next": "failed_connect"
+            }
+          ]
+        },
+        "ap_step3": {
+          "type": "action",
+          "title": "Reset AP name and password",
+          "body": "Reset the AP name to the format \"R1_12345\" and the password to \"88888888\", then attempt to reconnect.",
+          "media": [
+            {
+              "type": "image",
+              "label": "AP mode step 3",
+              "url": "/sop-packs/r1/assets/image22.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Connection succeeded",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate_app_logs"
+            }
+          ]
+        },
+        "wifi_step1": {
+          "type": "action",
+          "title": "Check Wi-Fi credentials and signal",
+          "body": "Check your Wi-Fi username and password. If they contain special characters, changing them to \"88888888\" might resolve the issue. Ensure the Wi-Fi signal on your phone is at full strength. Verify that your router does not have a \"whitelist\" (allowed-list) mechanism in place — access your router's admin interface to check for any blocked connection attempts.",
+          "media": [
+            {
+              "type": "image",
+              "label": "WiFi step 1",
+              "url": "/sop-packs/r1/assets/image23.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Connection succeeded",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate_app_logs"
+            }
+          ]
+        },
+        "wifi_step2": {
+          "type": "action",
+          "title": "Check cloud registration failure",
+          "body": "The router is unable to access the Unitree server; this is most likely due to a poor network connection, the router's inability to reach the external internet, or DNS pollution (as certain organizations and entities may selectively block servers originating from China).",
+          "media": [
+            {
+              "type": "image",
+              "label": "WiFi step 2",
+              "url": "/sop-packs/r1/assets/image24.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Connection succeeded",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate_app_logs"
+            }
+          ]
+        },
+        "wifi_step3": {
+          "type": "action",
+          "title": "Check router and enable public network connection",
+          "body": "Access your router's admin interface to check if the robot has been disconnected or blocked by the router. Verify that your phone is connected to the router. Some older router models do not support P2P connections within a local area network (LAN) — reconnect the robot, and when setting up the Wi-Fi connection, ensure the \"Public Network Connection\" (or \"Internet Access\") service is enabled.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Enable public network connection",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_d66b24d9-22f0-4264-a5b2-09a47278ce1g.jpg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Proceed with public network connection",
+              "next": "public_network"
+            },
+            {
+              "label": "Connection succeeded",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "public_network": {
+          "type": "action",
+          "title": "Connect via public network",
+          "body": "Step 1: reconnect the robot. Step 2: select Wi-Fi mode and toggle on the public network connection switch. Step 3: select \"Confirm\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "Reconnect robot",
+              "url": "/sop-packs/r1/assets/image26.png"
+            },
+            {
+              "type": "image",
+              "label": "Toggle public network",
+              "url": "/sop-packs/r1/assets/image27.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Connection succeeded",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate_app_logs"
+            }
+          ]
+        },
+        "failed_connect": {
+          "type": "action",
+          "title": "Failed to Connect to Robot",
+          "body": "Please check whether the remaining storage space on the device is sufficient. Please ensure the robot, phone, and computer are on the same network. Please make sure you have granted network access permissions to the app.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Failed to Connect to Robot dialog",
+              "url": "/sop-packs/r1/assets/image21.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Connection succeeded",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate_app_logs"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The network connection to the robot is established successfully.",
+          "body": "The AP/Wi-Fi setup completed and the robot is reachable over the LAN."
+        },
+        "escalate_app_logs": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Upload your app logs and contact an engineer for further diagnosis.",
+          "post_actions": [
+            "Upload app logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-2-the-robot-has-already-been-bound-to-another-account",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "The robot has already been bound to another account.",
+      "triggers": [
+        "already been bound to another account",
+        "binding error",
+        "bound to another account"
+      ],
+      "entry": "situation",
+      "nodes": {
+        "situation": {
+          "type": "question",
+          "title": "The device has already been linked to another account",
+          "body": "When attempting to bind the robot, the app indicates that it has already been bound to another account. A single unit can only be bound to one account at a time. Choose the situation that applies to you.",
+          "options": [
+            {
+              "label": "Multiple users need to develop using the same robot",
+              "next": "login_same_account"
+            },
+            {
+              "label": "I cannot reach the person who bound the robot",
+              "next": "unbind"
+            }
+          ]
+        },
+        "login_same_account": {
+          "type": "action",
+          "title": "Log in with the same Unitree account",
+          "body": "Since a single unit can only be bound to one account at a time, if multiple users wish to develop using the same robot, they can log in to the same Unitree account via the mobile app on their respective phones.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Bound to another account",
+              "url": "/sop-packs/r1/assets/image28.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Done",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "unbind": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Contact technical support to have the robot unbound, provided that the ownership of the unit can be verified.",
+          "post_actions": [
+            "Submit a support ticket to unbind the device",
+            "Provide proof of ownership of the unit"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "All users can access the robot by logging in to the same Unitree account.",
+          "body": "The robot is now usable by the group via a shared account login."
+        }
+      }
+    },
+    {
+      "id": "2-3-insufficient-data",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "Insufficient data",
+      "triggers": [
+        "insufficient data",
+        "low data balance",
+        "Benben data notification"
+      ],
+      "entry": "check_balance",
+      "nodes": {
+        "check_balance": {
+          "type": "action",
+          "title": "Check the data balance",
+          "body": "When using the \"Benben\" chat feature or the voice assistant, a notification indicating insufficient data appears. Check whether the data balance is insufficient on the Device - Data Service Billing page.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Low data balance notification",
+              "url": "/sop-packs/r1/assets/image29.png"
+            },
+            {
+              "type": "image",
+              "label": "Data Service Billing",
+              "url": "/sop-packs/r1/assets/image30.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Balance is sufficient",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Balance is insufficient",
+              "next": "top_up"
+            }
+          ]
+        },
+        "top_up": {
+          "type": "action",
+          "title": "Top up via the official link",
+          "body": "If your balance is insufficient, top it up via the official payment link. Once the top-up is complete, submit a support ticket through the official ticketing system, including the invoice for your data service purchase and the serial number (SN) of the device. After verification, the data account for your device will be credited.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Service Fee Schedule",
+              "url": "/sop-packs/r1/assets/image31.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Top-up complete, ticket submitted",
+              "next": "credited"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The data balance is sufficient; the Benben chat and voice assistant features should work normally.",
+          "body": "No top-up is required."
+        },
+        "credited": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "After verification, the data account for your device will be credited.",
+          "post_actions": [
+            "Submit a support ticket with the purchase invoice and device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-4-motor-connection-loss-error",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "Motor connection loss error",
+      "triggers": [
+        "motor connection timed out",
+        "PCError",
+        "motor connection loss"
+      ],
+      "entry": "identify_scope",
+      "nodes": {
+        "identify_scope": {
+          "type": "question",
+          "title": "Identify the scope of the motor connection loss",
+          "body": "An error message like \"PCError: Motor connection timed out\" appears in the app. This issue falls into three categories. Go to [Body info] to identify which specific motor is reporting an error.",
+          "options": [
+            {
+              "label": "Timeout of a single arm motor",
+              "next": "jump_arm_single"
+            },
+            {
+              "label": "Timeout of an entire leg (motor circuit/channel)",
+              "next": "jump_leg_whole"
+            },
+            {
+              "label": "Timeout of a single leg motor",
+              "next": "jump_leg_single"
+            },
+            {
+              "label": "Timeout of motors across the entire body",
+              "next": "body_wide"
+            }
+          ]
+        },
+        "jump_arm_single": {
+          "type": "jump",
+          "target_flow": "3-2-1-arm-single-motor-connection-lost"
+        },
+        "jump_leg_whole": {
+          "type": "jump",
+          "target_flow": "3-4-1-complete-loss-of-sensation-in-the-leg"
+        },
+        "jump_leg_single": {
+          "type": "jump",
+          "target_flow": "3-4-2-loss-of-communication-with-leg-motor"
+        },
+        "body_wide": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If there is a loss of connection to motors throughout the entire body, the cause may be a short circuit, a power supply issue, or a mainboard malfunction.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-5-overheating-related-errors",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "Overheating-related errors",
+      "triggers": [
+        "motor overheating",
+        "winding overheating",
+        "casing overheating",
+        "chip overheating"
+      ],
+      "entry": "check_temp",
+      "nodes": {
+        "check_temp": {
+          "type": "action",
+          "title": "Check the reported motor temperature",
+          "body": "The motor reports errors indicating chip overheating and an incorrect motor state. Check the reported motor temperature on the system information page. Overheating may be caused by incorrect joint positioning or excessive load, or by a motor malfunction such as excessively high internal resistance.",
+          "callouts": [
+            {
+              "level": "info",
+              "text": "Typically, the temperature thresholds that trigger thermal protection are 90°C for the motor casing and 130°C for the windings."
+            },
+            {
+              "level": "warning",
+              "text": "Do not attempt to gauge the temperature by touching the motors. Overheating errors are triggered by internal motor temperatures; under normal conditions, the heat is not perceptible by touching the outer casing."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "Winding overheating error",
+              "url": "/sop-packs/r1/assets/image33.png"
+            },
+            {
+              "type": "image",
+              "label": "Winding and casing overheating",
+              "url": "/sop-packs/r1/assets/image34.png"
+            },
+            {
+              "type": "image",
+              "label": "Motor temperature information",
+              "url": "/sop-packs/r1/assets/image35.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Motor temperature rises rapidly after startup",
+              "next": "replace_motor"
+            },
+            {
+              "label": "Temperature does not rise rapidly",
+              "next": "calibrate"
+            }
+          ]
+        },
+        "replace_motor": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the motor temperature rises rapidly after startup, this may indicate a motor data fault; replace the affected motor.",
+          "parts": [
+            "Affected motor"
+          ],
+          "post_actions": [
+            "Run joint calibration on first power-up after replacement"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "calibrate": {
+          "type": "action",
+          "title": "Perform full-body joint calibration",
+          "body": "Perform a full-body joint calibration; this can resolve motor overheating caused by an incorrect robot posture.",
+          "options": [
+            {
+              "label": "Overheating resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Overheating persists",
+              "next": "env_check"
+            }
+          ]
+        },
+        "env_check": {
+          "type": "action",
+          "title": "Evaluate the operating environment",
+          "body": "Evaluate the robot's operating environment and scenario. Run basic movements at normal room temperature, away from direct sunlight, and without any external load (including the dexterous hands).",
+          "callouts": [
+            {
+              "level": "info",
+              "text": "For secondary development, implement a temperature monitoring system for the joint motors: set alerts when the casing temperature exceeds 80°C or the winding temperature exceeds 120°C to prevent thermal protection activation. A \"marching-in-place\" motion for 2 seconds on reaching a warning threshold helps eliminate abnormal torque from posture. For frequent daily use, you may install cooling fans or thermal pads on critical motors (hips, knees, wrists)."
+            }
+          ],
+          "options": [
+            {
+              "label": "Overheating no longer occurs",
+              "next": "robot_ok"
+            },
+            {
+              "label": "It continues to overheat",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Joint calibration resolved the motor overheating.",
+          "body": "The overheating was caused by incorrect robot posture and is now corrected."
+        },
+        "robot_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The robot is functioning correctly under normal operating conditions.",
+          "body": "Overheating no longer occurs at normal room temperature without external load."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the robot continues to overheat, contact after-sales support for repairs.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-6-power-related-error-messages",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "Power-related error messages",
+      "triggers": [
+        "battery startup error",
+        "power error",
+        "battery data timeout"
+      ],
+      "entry": "diagnose",
+      "nodes": {
+        "diagnose": {
+          "type": "action",
+          "title": "Diagnose the battery error",
+          "body": "An error message regarding battery startup or a data timeout appears in the app. This issue may be caused by the battery cells or the BMS (Battery Management System) failing to start up correctly, which triggers an error. It could also be a problem with the mainboard.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Battery-related error message",
+              "url": "/sop-packs/r1/assets/image36.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Replace the battery",
+              "next": "replace_battery"
+            }
+          ]
+        },
+        "replace_battery": {
+          "type": "action",
+          "title": "Replace the battery",
+          "body": "Replace the battery and restart the robot to check whether the error is cleared.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "Power off the robot and disconnect the battery before any repair. Never connect or disconnect any cable while the unit is powered on (no hot-plugging)."
+            }
+          ],
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists after replacing the battery",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The battery error is resolved after replacing the battery.",
+          "post_actions": [
+            "Run joint calibration on first power-up after replacement"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue persists after replacing the battery, contact technical support.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-7-other-types-of-errors",
+      "type": "troubleshoot",
+      "category": "Common App Errors and Solutions",
+      "title": "Other types of errors",
+      "triggers": [
+        "joint limit exceeded",
+        "Joint Limit Exceeded",
+        "joint over-limit"
+      ],
+      "entry": "select_dof",
+      "nodes": {
+        "select_dof": {
+          "type": "question",
+          "title": "Select the robot's DOF configuration",
+          "body": "The indicator light on the robot's chest is flashing red, and the app displays a \"Joint Limit Exceeded\" error. This occurs because the movement of one of the motors has exceeded the software-defined motion limits. Run the joint calibration tutorial that matches your robot's configuration.",
+          "options": [
+            {
+              "label": "20 DOF",
+              "next": "cal_20"
+            },
+            {
+              "label": "26 DOF",
+              "next": "cal_26"
+            }
+          ]
+        },
+        "cal_20": {
+          "type": "action",
+          "title": "Run joint calibration (20 DOF)",
+          "body": "Follow the Joint Calibration Tutorial (20 DOF). Prioritize the use of auxiliary calibration to prevent reverse rotation of the joints. During auxiliary calibration, manually verify that each joint — especially those in the waist and legs — has reached its respective limit position.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Calibrating a steel shaft",
+              "url": "/sop-packs/r1/assets/image38.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Calibration complete",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "cal_26": {
+          "type": "action",
+          "title": "Run joint calibration (26 DOF)",
+          "body": "Follow the Joint Calibration Tutorial (26 DOF). A \"calibration steel shaft\" must be installed for 26-degree-of-freedom (DOF) configurations. During auxiliary calibration, the hip motors must be manually rotated to their limit positions, and you must manually verify that each joint has reached its limit position.",
+          "callouts": [
+            {
+              "level": "warning",
+              "text": "A calibration steel shaft must be installed for 26-DOF configurations before calibration."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "Calibrating a steel shaft",
+              "url": "/sop-packs/r1/assets/image38.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Calibration complete",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Joint calibration completed; the joint over-limit error is cleared.",
+          "post_actions": [
+            "Run joint calibration on first power-up after any calibration"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-1-1-abnormal-head-angle",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Abnormal head angle",
+      "triggers": [
+        "abnormal head angle",
+        "head not facing forward",
+        "head angle abnormal"
+      ],
+      "entry": "clear_and_restart",
+      "nodes": {
+        "clear_and_restart": {
+          "type": "action",
+          "title": "Clear obstructions and restart the robot",
+          "body": "The head motor performs an automatic calibration upon startup; the head will turn to the left during the robot's power-on sequence. Ensure there are no obstructions around the head, provide sufficient clearance, and restart the robot to check whether the head angle returns to normal.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Abnormal head angle",
+              "url": "/sop-packs/r1/assets/image40.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Head angle returned to normal",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Angle remains abnormal",
+              "next": "escalate_motor"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The head angle returned to normal after clearing obstructions and restarting."
+        },
+        "escalate_motor": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the angle remains abnormal after restart, the head motor may be faulty; contact technical support.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-1-2-shoulder-interface-board-failure",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Shoulder interface board failure",
+      "triggers": [
+        "shoulder interface board failure",
+        "network port damaged",
+        "XT30 power port damaged",
+        "wired network not detected"
+      ],
+      "entry": "classify",
+      "nodes": {
+        "classify": {
+          "type": "question",
+          "title": "Identify the type of shoulder interface board issue",
+          "body": "Determine whether the shoulder interface board shows physical damage or a connection/communication issue.",
+          "options": [
+            {
+              "label": "Physical damage to network port / XT30 power port",
+              "next": "replace_board"
+            },
+            {
+              "label": "Connection issue (e.g. wired network not detected)",
+              "next": "check_cable"
+            }
+          ]
+        },
+        "replace_board": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "In the event of physical damage, the shoulder interface board can be replaced directly.",
+          "post_actions": [
+            "Replace the shoulder interface board"
+          ]
+        },
+        "check_cable": {
+          "type": "action",
+          "title": "Check the RJ45 network cable",
+          "body": "For communication issues, first check whether the RJ45 network cable is functioning properly. Replace the cable and test again.",
+          "options": [
+            {
+              "label": "Issue resolved after cable replacement",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "replace_board_comm"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The connection issue was resolved by replacing the network cable."
+        },
+        "replace_board_comm": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the issue persists after replacing and testing the cable, replace the shoulder interface board.",
+          "post_actions": [
+            "Replace the shoulder interface board"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-1-3-the-camera-feed-is-not-visible-in-the-go-interface",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "The camera feed is not visible in the Go interface",
+      "triggers": [
+        "camera feed not visible",
+        "no camera image",
+        "camera feed not visible in app"
+      ],
+      "entry": "check_cable",
+      "nodes": {
+        "check_cable": {
+          "type": "action",
+          "title": "Check the camera module connection cable",
+          "body": "The connection cable for the camera module in the head unit may be loose. Inspect and reseat the camera module connection cable in the head unit.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Camera feed not visible (1)",
+              "url": "/sop-packs/r1/assets/image41.png"
+            },
+            {
+              "type": "image",
+              "label": "Camera feed not visible (2)",
+              "url": "/sop-packs/r1/assets/image42.png"
+            },
+            {
+              "type": "image",
+              "label": "Camera module connection cable",
+              "url": "/sop-packs/r1/assets/image43.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Camera feed restored",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still no camera feed",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The camera feed is restored after reseating the camera module connection cable."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the camera feed is still not visible after reseating the cable, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-1-4-microphone-issue",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Microphone issue",
+      "triggers": [
+        "microphone issue",
+        "voice assistant unable to converse",
+        "speech-to-text not retrieved"
+      ],
+      "entry": "check_mode",
+      "nodes": {
+        "check_mode": {
+          "type": "action",
+          "title": "Check conversation mode is set to wake-up",
+          "body": "Check the current conversation mode under \"App > Devices > Audio Configuration\" to ensure it is set to \"wake-up\" mode. Alternatively, use the L1+L2 buttons on the remote control to switch to \"wake-up\" mode, then attempt a conversation to see if it functions correctly.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Voice Assistant audio configuration",
+              "url": "/sop-packs/r1/assets/image44.jpeg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Conversation now works",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still not detecting sound",
+              "next": "check_indicator"
+            }
+          ]
+        },
+        "check_indicator": {
+          "type": "action",
+          "title": "Test audio detection in wake-up mode",
+          "body": "While in wake-up mode, speak loudly near the R1. Observe the indicator light on the R1's chest to see if a blue light flashes. If a blue light flashes, it indicates that audio is being recorded correctly.",
+          "options": [
+            {
+              "label": "Blue light flashes (audio recorded correctly)",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Consistently fails to detect sound",
+              "next": "replace_mic"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The microphone is working correctly and the voice assistant can engage in conversation."
+        },
+        "replace_mic": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the device consistently fails to detect sound while in wake-up mode, consider a potential hardware issue and replace the microphone.",
+          "post_actions": [
+            "Replace the microphone"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-15-transient-undervoltage-of-the-head-servo",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Transient undervoltage of the head servo",
+      "triggers": [
+        "transient undervoltage",
+        "head servo undervoltage",
+        "transient undervoltage error"
+      ],
+      "entry": "power_off_correctly",
+      "nodes": {
+        "power_off_correctly": {
+          "type": "action",
+          "title": "Power off in a damped or zero-torque state",
+          "body": "This error occurs when the device is powered off while in a locked, upright position rather than in a damped or zero-torque state, which can occasionally trigger this error in the head-mounted servos. Power the device off while it is in a damped or zero-torque state, then power it back on and check whether the error clears.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Transient undervoltage",
+              "url": "/sop-packs/r1/assets/image45.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Error cleared after restart",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Error persists",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The transient undervoltage error is cleared after powering off in a damped or zero-torque state."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the transient undervoltage error persists, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-2-1-arm-single-motor-connection-lost",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Arm single-motor connection lost",
+      "triggers": [
+        "arm motor connection lost",
+        "red error light",
+        "arm single motor connection lost"
+      ],
+      "entry": "update_and_calibrate",
+      "nodes": {
+        "update_and_calibrate": {
+          "type": "action",
+          "title": "Update firmware and run limb calibration",
+          "body": "First, update the firmware to the latest version, then perform limb calibration.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Arm single-motor connection lost",
+              "url": "/sop-packs/r1/assets/image46.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "identify_motor"
+            }
+          ]
+        },
+        "identify_motor": {
+          "type": "question",
+          "title": "Identify the damaged arm motor",
+          "body": "If updating the firmware and limb calibration do not resolve the issue, the motor must be replaced. Identify which arm motor is damaged, as shown in the all-motors figure.",
+          "media": [
+            {
+              "type": "image",
+              "label": "All R1 motors",
+              "url": "/sop-packs/r1/assets/image47.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Shoulder pitch motor (motor #22)",
+              "next": "repl_shoulder_pitch"
+            },
+            {
+              "label": "Shoulder roll motor (motor #21)",
+              "next": "repl_shoulder_roll"
+            },
+            {
+              "label": "Arm yaw motor (motor #24)",
+              "next": "repl_arm_yaw"
+            },
+            {
+              "label": "Elbow pitch motor (motor #25)",
+              "next": "repl_elbow_pitch"
+            },
+            {
+              "label": "Elbow roll motor (motor #26)",
+              "next": "repl_elbow_roll"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The arm motor connection was restored after updating firmware and running limb calibration."
+        },
+        "repl_shoulder_pitch": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the shoulder pitch motor (motor #22) is damaged, replace the shoulder pitch and roll motor assembly.",
+          "post_actions": [
+            "Replace the shoulder pitch and roll motor assembly"
+          ]
+        },
+        "repl_shoulder_roll": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the shoulder roll motor (motor #21) is damaged, it can be replaced individually (replacing the entire shoulder assembly would be more cumbersome).",
+          "post_actions": [
+            "Replace the shoulder roll motor individually"
+          ]
+        },
+        "repl_arm_yaw": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the arm yaw motor (motor #24) is damaged, replace the entire main arm assembly, which includes motor #24 and motor #25.",
+          "post_actions": [
+            "Replace the main arm assembly (motors #24 and #25)"
+          ]
+        },
+        "repl_elbow_pitch": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the elbow pitch motor (motor #25) is damaged, replace the entire upper arm assembly, which includes motors #24 and #25.",
+          "post_actions": [
+            "Replace the upper arm assembly (motors #24 and #25)"
+          ]
+        },
+        "repl_elbow_roll": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the elbow roll motor (motor #26) is damaged, replace the forearm assembly.",
+          "post_actions": [
+            "Replace the forearm assembly"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-2-2-replacement-of-prosthetic-hands-and-installation-of-dexterous-hands",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Replacement of prosthetic hands and installation of dexterous hands",
+      "triggers": [
+        "install dexterous hands",
+        "replace prosthetic hands",
+        "install custom prosthetic hand"
+      ],
+      "entry": "install_guide",
+      "nodes": {
+        "install_guide": {
+          "type": "action",
+          "title": "Follow the hand installation guide",
+          "body": "Some clients may need to have custom-designed prosthetic hands installed, or require installation services when purchasing dexterous hands at a later stage. Follow the Hand Installation Guide at https://support.unitree.com/home/zh/R1_developer/dextrous_hand",
+          "options": [
+            {
+              "label": "Installation completed successfully",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The prosthetic/dexterous hand installation is complete."
+        }
+      }
+    },
+    {
+      "id": "3-2-3-installing-a-dexterous-hand-affects-motion-control",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Installing a dexterous hand affects motion control",
+      "triggers": [
+        "dexterous hand brushes thigh",
+        "lie-to-stand fails",
+        "squatting fails",
+        "dexterous hand affects motion control"
+      ],
+      "entry": "adjust_offset",
+      "nodes": {
+        "adjust_offset": {
+          "type": "action",
+          "title": "Adjust arm roll-axis offset configuration",
+          "body": "Attaching the dexterous hand adds a load to the arm, which disrupts R1's original center-of-gravity balance. Locate the \"Offset Configuration\" option within the robot's information section in the app, and adjust the roll-axis motors for both the left and right arms outward by 1 to 1.5 units.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Offset Configuration",
+              "url": "/sop-packs/r1/assets/image6.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Motion control restored",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "After adjusting the arm roll-axis offset outward by 1 to 1.5 units, the robot walks and maneuvers normally."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If adjusting the offset does not resolve the motion control issue, contact technical support.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-3-1-no-sound-from-the-speaker",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "No sound from the speaker",
+      "triggers": [
+        "no sound from speaker",
+        "sound cuts in and out",
+        "volume lower than normal",
+        "no sound in wake-up conversation mode"
+      ],
+      "entry": "firmware_volume",
+      "nodes": {
+        "firmware_volume": {
+          "type": "action",
+          "title": "Upgrade firmware and maximize speaker volume",
+          "body": "Upgrade the firmware to the latest version, then adjust the speaker volume to the maximum under \"App > Device > Audio Configuration\". If the issue remains unresolved, proceed to the next step.",
+          "options": [
+            {
+              "label": "Sound restored",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still no sound",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The speaker sound is restored after upgrading firmware and maximizing the volume."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Upload the device log and send the SN to technical support to check whether any services failed to start. If the software service is normal and the rear shell assembly needs replacement, the wires of the two speakers are welded together and then plugged into PC1 with terminals.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-3-2-abnormal-airframe-imu-data",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Abnormal airframe IMU data",
+      "triggers": [
+        "onboard IMU data lost",
+        "IMU data fluctuates",
+        "abnormal IMU data",
+        "airframe IMU abnormal"
+      ],
+      "entry": "imu_calibrate",
+      "nodes": {
+        "imu_calibrate": {
+          "type": "action",
+          "title": "Perform IMU calibration",
+          "body": "For abnormal IMU angle readings, try performing an IMU calibration. Under normal operating conditions the temperature should be around 80°C after startup, and the roll and pitch angles should be close to 0.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Onboard IMU data lost",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_aafd66ed-7985-4245-ab0d-bef781331b9g.jpg"
+            }
+          ],
+          "options": [
+            {
+              "label": "IMU data normal after calibration",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Angle still abnormal after calibration",
+              "next": "need_imu"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The IMU data is normal after calibration."
+        },
+        "need_imu": {
+          "type": "question",
+          "title": "Do you need the onboard IMU data for development?",
+          "body": "If the angle remains abnormal even after calibration, consider a potential hardware issue. The onboard IMU is soldered onto the PC1 mainboard, and none of Unitree's official motion control software uses data from this IMU.",
+          "options": [
+            {
+              "label": "No development requirement involving the IMU",
+              "next": "disregard"
+            },
+            {
+              "label": "Need onboard IMU data for development",
+              "next": "replace_mainboard"
+            }
+          ]
+        },
+        "disregard": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Customers who have no development requirements involving the IMU can safely disregard this anomaly, as no official motion control software uses this IMU data."
+        },
+        "replace_mainboard": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "For customers who need to use the onboard IMU data for development purposes, the PC1 mainboard should be replaced.",
+          "post_actions": [
+            "Replace the PC1 mainboard"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-3-3-docking-station-backpack-installation",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Docking Station Backpack Installation",
+      "triggers": [
+        "docking station backpack installation",
+        "install docking station backpack",
+        "backpack installation"
+      ],
+      "entry": "install_guide",
+      "nodes": {
+        "install_guide": {
+          "type": "action",
+          "title": "Follow the Docking Station Backpack installation instructions",
+          "body": "Follow the Docking Station Backpack Installation Instructions at https://support.unitree.com/home/zh/R1_developer/edu_backpack",
+          "media": [
+            {
+              "type": "image",
+              "label": "Docking Station Backpack Specifications",
+              "url": "/sop-packs/r1/assets/image50.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Installation completed",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The Docking Station Backpack installation is complete."
+        }
+      }
+    },
+    {
+      "id": "3-4-1-complete-loss-of-sensation-in-the-leg",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Complete loss of sensation in the leg",
+      "triggers": [
+        "complete loss of sensation in the leg",
+        "entire leg connection timeout",
+        "leg motor circuit timeout"
+      ],
+      "entry": "escalate",
+      "nodes": {
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The robot is signaling a fault with a red light, and a connection timeout has occurred for the robot's entire leg. Contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-4-2-loss-of-communication-with-leg-motor",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Loss of communication with leg motor",
+      "triggers": [
+        "loss of communication with leg motor",
+        "leg motor connection timeout",
+        "single leg motor connection lost"
+      ],
+      "entry": "update_and_restart",
+      "nodes": {
+        "update_and_restart": {
+          "type": "action",
+          "title": "Update firmware and restart the robot",
+          "body": "First, update the firmware to the latest version and restart the robot.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Loss of connection to a single motor in the leg",
+              "url": "/sop-packs/r1/assets/image51.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "identify_motor"
+            }
+          ]
+        },
+        "identify_motor": {
+          "type": "question",
+          "title": "Identify the damaged leg motor",
+          "body": "If the issue persists after updating firmware and restarting, replace the motor. The various models of leg motors are shown in the figure below.",
+          "media": [
+            {
+              "type": "image",
+              "label": "All motor models",
+              "url": "/sop-packs/r1/assets/image471.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Waist yaw motor (motor #13)",
+              "next": "repl_waist_yaw"
+            },
+            {
+              "label": "Transverse motor at the waist (motor #12)",
+              "next": "repl_waist_transverse"
+            },
+            {
+              "label": "Hip pitch motor (motor #6)",
+              "next": "repl_hip_pitch"
+            },
+            {
+              "label": "Hip roll motor (motor #7)",
+              "next": "repl_hip_roll"
+            },
+            {
+              "label": "Leg yaw motor (motor #8)",
+              "next": "repl_leg_yaw"
+            },
+            {
+              "label": "Knee motor (motor #9)",
+              "next": "repl_knee"
+            },
+            {
+              "label": "Ankle motors (motors #10 and #11)",
+              "next": "repl_ankle"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The leg motor communication was restored after updating firmware and restarting."
+        },
+        "repl_waist_yaw": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the waist yaw motor (motor #13) is damaged, the waist assembly can be replaced.",
+          "post_actions": [
+            "Replace the waist assembly"
+          ]
+        },
+        "repl_waist_transverse": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the transverse motor at the waist (motor #12) is damaged, it is possible to replace just this motor.",
+          "post_actions": [
+            "Replace the transverse waist motor individually"
+          ]
+        },
+        "repl_hip_pitch": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the hip pitch motor (motor #6) is damaged, the hip assembly can be replaced.",
+          "post_actions": [
+            "Replace the hip assembly"
+          ]
+        },
+        "repl_hip_roll": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the hip roll motor (motor #7) is damaged, it can be replaced individually.",
+          "post_actions": [
+            "Replace the hip roll motor individually"
+          ]
+        },
+        "repl_leg_yaw": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the leg yaw motor (motor #8) is damaged, the entire thigh assembly must be replaced (the leg yaw and knee motors cannot be replaced individually).",
+          "post_actions": [
+            "Replace the entire thigh assembly"
+          ]
+        },
+        "repl_knee": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the knee motor (motor #9) is damaged, the thigh assembly needs to be replaced.",
+          "post_actions": [
+            "Replace the thigh assembly"
+          ]
+        },
+        "repl_ankle": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "For ankle motors (motors #10 and #11): those with good hands-on skills can replace the motors individually (this requires removing the connecting rods). If you aren't very handy, replace the lower leg section instead.",
+          "post_actions": [
+            "Replace the ankle motors individually, or replace the lower leg section"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-4-3-lower-leg-linkage-damaged",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Lower leg linkage damaged",
+      "triggers": [
+        "lower leg linkage damaged",
+        "connecting rod bent",
+        "abnormal noise in lower leg",
+        "irregular ankle movement"
+      ],
+      "entry": "choose_plan",
+      "nodes": {
+        "choose_plan": {
+          "type": "question",
+          "title": "Choose a repair plan",
+          "body": "If the connecting rod that controls the ankle is bent, or if there is abnormal noise in the lower leg accompanied by irregular ankle movement, the issue lies with the connecting rod. Those with strong hands-on skills should carry out repair plan A, while those with weaker hands-on skills should follow repair plan B.",
+          "options": [
+            {
+              "label": "Plan A: replace the connecting rod (strong hands-on skills)",
+              "next": "repl_rod"
+            },
+            {
+              "label": "Plan B: replace the lower leg (weaker hands-on skills)",
+              "next": "repl_lower_leg"
+            }
+          ]
+        },
+        "repl_rod": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Repair plan A: replace the connecting rod.",
+          "post_actions": [
+            "Replace the connecting rod"
+          ]
+        },
+        "repl_lower_leg": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Repair plan B: replace the lower leg. Ensure you distinguish between left and right.",
+          "post_actions": [
+            "Replace the lower leg (distinguish left/right)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-4-4-foot-damage",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Foot damage",
+      "triggers": [
+        "foot damage",
+        "foot connection break",
+        "severe sole wear",
+        "motion control impaired by foot"
+      ],
+      "entry": "choose_plan",
+      "nodes": {
+        "choose_plan": {
+          "type": "question",
+          "title": "Choose a repair plan",
+          "body": "A break in the foot connection or severe wear on the sole impairs motion control. Those with strong hands-on skills should carry out repair plan A, while those with weaker hands-on skills should follow repair plan B.",
+          "options": [
+            {
+              "label": "Plan A: replace the foot pads",
+              "next": "repl_foot_pads"
+            },
+            {
+              "label": "Plan B: replace the lower leg",
+              "next": "repl_lower_leg"
+            }
+          ]
+        },
+        "repl_foot_pads": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Repair plan A: replace the foot pads. The screws might strip, so include the necessary screws, washers, steel shafts, and steel rings: 1 steel shaft 8x34 with 2 spacers (8x12x1) and 2 hex socket screws (4x6) with washers; 1 steel shaft 6x43.5 with 4 steel sleeves, 2 double-washers and 2 hex socket screws (4x10) with round heads; 1 steel shaft 6x33 with 2 hex socket screws (4x6) with round heads.",
+          "post_actions": [
+            "Replace the foot pads with the necessary screws, washers, steel shafts, and steel rings"
+          ]
+        },
+        "repl_lower_leg": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Repair plan B: replace the lower leg. Ensure you distinguish between left and right.",
+          "post_actions": [
+            "Replace the lower leg (distinguish left/right)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-5-1-battery-fault",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Battery Fault",
+      "triggers": [
+        "battery fault",
+        "won't turn on",
+        "battery indicator flashing red",
+        "white battery indicator flashes",
+        "battery error message"
+      ],
+      "entry": "classify",
+      "nodes": {
+        "classify": {
+          "type": "question",
+          "title": "Identify the battery symptom",
+          "body": "Identify the symptom you are seeing with the battery.",
+          "options": [
+            {
+              "label": "Won't turn on; battery indicator is flashing red",
+              "next": "red_indicator"
+            },
+            {
+              "label": "Won't turn on; white battery indicator flashes a few times then goes out",
+              "next": "white_indicator"
+            },
+            {
+              "label": "Powers on, but the app displays battery-related error messages",
+              "next": "firmware_restart"
+            }
+          ]
+        },
+        "red_indicator": {
+          "type": "question",
+          "title": "Which battery light flashes red?",
+          "body": "A flashing red light indicates an error, as shown in the figure of red battery error indicators and corresponding faults.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Red Battery Error Indicators and Corresponding Faults",
+              "url": "/sop-packs/r1/assets/image56.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "LED2 flashes red (temperature anomaly)",
+              "next": "led2_temp"
+            },
+            {
+              "label": "Other lights flash red",
+              "next": "reinsert"
+            }
+          ]
+        },
+        "led2_temp": {
+          "type": "action",
+          "title": "Wait for temperature to normalize and retest",
+          "body": "If LED2 flashes red, wait for the battery temperature to return to a normal range before testing again. If the ambient temperature is within the normal range and the robot otherwise functions correctly, yet frequent temperature anomalies persist, the battery must be replaced.",
+          "options": [
+            {
+              "label": "Temperature returned to normal",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Frequent temperature anomalies persist",
+              "next": "replace_battery"
+            }
+          ]
+        },
+        "reinsert": {
+          "type": "action",
+          "title": "Remove and reinsert the battery",
+          "body": "If the other lights flash red, try removing and reinserting the battery; if the issue persists, replace the battery.",
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "replace_battery"
+            }
+          ]
+        },
+        "white_indicator": {
+          "type": "action",
+          "title": "Check the battery is inserted securely",
+          "body": "A flashing white light indicates that the battery is not detected as being inserted into the battery compartment. Check whether the battery is inserted securely; if it is properly seated, the latch will lock into place.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Battery correctly locked in place",
+              "url": "/sop-packs/r1/assets/image57.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Battery is now securely seated and works",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists after secure installation",
+              "next": "test_other_battery"
+            }
+          ]
+        },
+        "test_other_battery": {
+          "type": "question",
+          "title": "Test with a different battery",
+          "body": "If the issue persists even after ensuring the battery is securely installed, try testing with a different battery.",
+          "options": [
+            {
+              "label": "Different battery resolves the issue",
+              "next": "replace_battery"
+            },
+            {
+              "label": "Problem remains with a known-good battery",
+              "next": "replace_interface"
+            },
+            {
+              "label": "No other battery available",
+              "next": "request_both"
+            }
+          ]
+        },
+        "request_both": {
+          "type": "action",
+          "title": "Request both a battery and an interface board",
+          "body": "If the customer does not have another battery available, request both a replacement battery and an interface board from the after-sales parts department. Once received, first test by replacing the battery; if that does not resolve the issue, then replace the interface board.",
+          "options": [
+            {
+              "label": "Replacing the battery resolves the issue",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Replacing the battery does not resolve it",
+              "next": "replace_interface"
+            }
+          ]
+        },
+        "firmware_restart": {
+          "type": "action",
+          "title": "Update firmware and restart",
+          "body": "The battery error occurs because the battery failed the robot's power-on self-test. Update the firmware to the latest version and restart the robot.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Battery-related error messages",
+              "url": "/sop-packs/r1/assets/image55.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Error resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Error persists",
+              "next": "replace_battery"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The battery fault is resolved."
+        },
+        "replace_battery": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "The battery needs to be replaced.",
+          "post_actions": [
+            "Replace the battery"
+          ]
+        },
+        "replace_interface": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the issue persists when using a known-good battery, the interface board needs to be replaced.",
+          "post_actions": [
+            "Replace the interface board"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-5-2-the-charger-isn-t-charging",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "The charger isn't charging",
+      "triggers": [
+        "charger isn't charging",
+        "charger shows fully charged but battery not full",
+        "charging issue"
+      ],
+      "entry": "replace_charger",
+      "nodes": {
+        "replace_charger": {
+          "type": "action",
+          "title": "Replace the charger and check charging",
+          "body": "There might be a fault with the charger or the battery. Replace the charger and check whether charging returns to normal.",
+          "options": [
+            {
+              "label": "Charging returns to normal",
+              "next": "repl_charger"
+            },
+            {
+              "label": "Issue persists after replacing the charger",
+              "next": "replace_battery"
+            }
+          ]
+        },
+        "replace_battery": {
+          "type": "action",
+          "title": "Replace the battery and check charging",
+          "body": "If the issue persists after replacing the charger, replace the battery and check whether charging returns to normal.",
+          "options": [
+            {
+              "label": "Charging returns to normal",
+              "next": "repl_battery"
+            },
+            {
+              "label": "Issue persists (battery confirmed not faulty)",
+              "next": "repl_charger2"
+            }
+          ]
+        },
+        "repl_charger": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Charging returned to normal after replacing the charger. Proceed with a warranty repair: replace the charger.",
+          "post_actions": [
+            "Replace the charger (warranty repair)"
+          ]
+        },
+        "repl_battery": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Charging returned to normal after replacing the battery. Proceed with a warranty repair: replace the battery.",
+          "post_actions": [
+            "Replace the battery (warranty repair)"
+          ]
+        },
+        "repl_charger2": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If the issue persists after replacing the battery and the replacement battery is confirmed not faulty, proceed with a warranty repair: replace the charger.",
+          "post_actions": [
+            "Replace the charger (warranty repair)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-5-5-hip-imu-anomaly",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "Hip IMU anomaly",
+      "triggers": [
+        "hip IMU anomaly",
+        "hip IMU data missing",
+        "IMU data fluctuates violently",
+        "roll and pitch angles abnormally large"
+      ],
+      "entry": "classify",
+      "nodes": {
+        "classify": {
+          "type": "question",
+          "title": "Identify the hip IMU symptom",
+          "body": "Under normal operating conditions, the temperature should be around 80°C after startup, and the roll and pitch angles should be close to 0. Identify the symptom you are seeing.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Loss of connection to hip IMU",
+              "url": "/sop-packs/r1/assets/image52.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Hip IMU data is missing",
+              "next": "check_cable"
+            },
+            {
+              "label": "Roll/pitch angles are abnormally large",
+              "next": "calibrate"
+            }
+          ]
+        },
+        "check_cable": {
+          "type": "action",
+          "title": "Check the IMU connection cable",
+          "body": "In the event of data loss, check whether the IMU connection cable is loose, and reseat it if needed.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Hip IMU connection cable",
+              "url": "/sop-packs/r1/assets/image53.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Cable was loose; data restored after reseating",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "No connection issue / data still missing",
+              "next": "calibrate"
+            }
+          ]
+        },
+        "calibrate": {
+          "type": "action",
+          "title": "Perform IMU calibration",
+          "body": "If the roll and pitch angles are abnormally large, or if data is still missing after checking the connection, perform an IMU calibration.",
+          "options": [
+            {
+              "label": "IMU data normal after calibration",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Data anomalies persist",
+              "next": "replace_board"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The hip IMU data is normal after reseating the connection cable and/or performing IMU calibration."
+        },
+        "replace_board": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If data anomalies persist after verifying there are no connection issues and performing calibration, the IMU unit itself is likely faulty and the IMU board needs to be replaced.",
+          "post_actions": [
+            "Replace the IMU board"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-5-6-after-entering-the-walking-running-motion-control-mode-r1-walks-with-a-limp",
+      "type": "troubleshoot",
+      "category": "Hardware Repair",
+      "title": "R1 walks with a limp in walking/running motion control mode",
+      "triggers": [
+        "R1 walks with a limp",
+        "roll-axis motor abnormal temperature",
+        "walking with a limp"
+      ],
+      "entry": "identify_motor",
+      "nodes": {
+        "identify_motor": {
+          "type": "question",
+          "title": "Identify the faulty Roll-axis motor",
+          "body": "After entering the walking/running control mode, the R1 exhibits a limp and multiple calibration attempts have failed to resolve the issue. Monitoring the motor temperatures via the mobile app reveals that the Roll-axis motors on both the left and right legs show abnormal readings, with temperatures significantly higher than the other motors. This is a hardware fault in the motor; identify which Roll motor needs replacement.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Abnormal Roll-axis motor temperatures",
+              "url": "/sop-packs/r1/assets/image54.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Left-leg Roll motor is faulty",
+              "next": "repl_left"
+            },
+            {
+              "label": "Right-leg Roll motor is faulty",
+              "next": "repl_right"
+            }
+          ]
+        },
+        "repl_left": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "The left-leg Roll motor is faulty and needs to be replaced.",
+          "post_actions": [
+            "Replace the left-leg Roll motor"
+          ]
+        },
+        "repl_right": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "The right-leg Roll motor is faulty and needs to be replaced.",
+          "post_actions": [
+            "Replace the right-leg Roll motor"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-1-troubleshooting-r1-fails-to-enter-wake-to-talk-mode-when-connected-to-the-app-unable-to-speak-or-hear-any-sound",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "R1 fails to enter wake-to-talk mode (unable to speak or hear sound)",
+      "triggers": [
+        "fails to enter wake-to-talk mode",
+        "unable to speak or hear any sound",
+        "wake-to-talk not working"
+      ],
+      "entry": "check_connection",
+      "nodes": {
+        "check_connection": {
+          "type": "action",
+          "title": "Check the app connection status",
+          "body": "The robot requires an app connection via Wi-Fi mode to function. Check the home screen to ensure the connection status is displayed as \"STA-L\" or \"STA-T\"; \"AP mode\" is not supported.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Wi-Fi mode connection status",
+              "url": "/sop-packs/r1/assets/image58.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Connection shows STA-L or STA-T",
+              "next": "check_volume"
+            }
+          ]
+        },
+        "check_volume": {
+          "type": "action",
+          "title": "Check audio settings and volume",
+          "body": "In the app, go to \"Device\" > \"Audio Settings\" and check if the volume is turned on. Alternatively, press and hold L1+L2 on the remote control to see if there is a voice prompt indicating a mode switch. R1 supports two conversation modes: wake-word mode and push-to-talk mode.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Adjust the voice volume in the voice assistant settings",
+              "url": "/sop-packs/r1/assets/image59.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still no sound",
+              "next": "check_service"
+            }
+          ]
+        },
+        "check_service": {
+          "type": "action",
+          "title": "Check the chat_go service status",
+          "body": "Enter the Go interface, then tap the top-right corner to access the player interface. Check whether the `chat_go` service is enabled under APP > Devices > O&M Services > Service Status.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Player features",
+              "url": "/sop-packs/r1/assets/image60.png"
+            },
+            {
+              "type": "image",
+              "label": "Device-Service-Service status",
+              "url": "/sop-packs/r1/assets/image61.png"
+            },
+            {
+              "type": "image",
+              "label": "Service Status: chat_go status",
+              "url": "/sop-packs/r1/assets/image62.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "chat_go service is enabled",
+              "next": "update_firmware"
+            },
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "update_firmware": {
+          "type": "action",
+          "title": "Update the robot's firmware",
+          "body": "If the steps above do not resolve the issue, go to Device > Upgrade and update the robot's firmware to the latest version.",
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The robot can now enter wake-to-talk mode and speak/hear sound."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue persists after the above steps, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-2-1-failed-to-retrieve-video-stream",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Failed to retrieve video stream",
+      "triggers": [
+        "failed to retrieve video stream",
+        "unable to retrieve video transmission data",
+        "video stream interface error"
+      ],
+      "entry": "check_versions",
+      "nodes": {
+        "check_versions": {
+          "type": "action",
+          "title": "Check the firmware versions",
+          "body": "Check the firmware versions under \"App Service Status\". Ensure the following versions are met: Patch ≥ 1.0.1.16 (this service version is only visible in the backend), Stereo patch PC1 ≥ 0.4.0.1, and System_patch_pc4 = 2.0.0.0.",
+          "options": [
+            {
+              "label": "Versions meet the requirements",
+              "next": "check_video_hub"
+            },
+            {
+              "label": "Versions do not meet the requirements",
+              "next": "escalate_upgrade"
+            }
+          ]
+        },
+        "escalate_upgrade": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the installed service versions do not meet the requirements, contact technical support to upgrade to the correct versions.",
+          "post_actions": [
+            "Contact technical support to upgrade service versions"
+          ]
+        },
+        "check_video_hub": {
+          "type": "action",
+          "title": "Disable video_hub and enable Stereo patch PC1",
+          "body": "The `video_hub` service may conflict with this service; manually disable `video_hub` via the mobile app before starting the streaming service. By default, the `Stereo patch PC1` service is not configured to start automatically; enable it manually whenever you need to stream binocular video to the NX docking station.",
+          "options": [
+            {
+              "label": "Streaming now works",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still no video stream",
+              "next": "check_ip"
+            }
+          ]
+        },
+        "check_ip": {
+          "type": "action",
+          "title": "Configure the video receiver IP address",
+          "body": "The IP address for the video transmission receiver is fixed at 192.168.123.164. If you are receiving the video stream via the rear docking station, no IP modification is required. If you are receiving the video stream on your own computer, change your computer's IP address to 192.168.123.164.",
+          "options": [
+            {
+              "label": "Streaming now works",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The video stream is now retrieved successfully."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the video stream still cannot be retrieved, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-2-2-depth-image-is-completely-black",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Depth image is completely black",
+      "triggers": [
+        "depth image is completely black",
+        "depth image black",
+        "sparse depth information"
+      ],
+      "entry": "explain",
+      "nodes": {
+        "explain": {
+          "type": "action",
+          "title": "Apply color rendering to the depth map",
+          "body": "This is normal; depth maps are inherently black and white. You will need to apply your own color rendering—refer to the documentation center for relevant tutorials at https://support.unitree.com/home/zh/R1_developer/video_service . The numerical values displayed represent the distance to the corresponding points, measured in meters.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Raw depth image",
+              "url": "/sop-packs/r1/assets/image63.png"
+            },
+            {
+              "type": "image",
+              "label": "Rendered depth image",
+              "url": "/sop-packs/r1/assets/image64.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Understood",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The black depth image is normal; apply color rendering per the documentation center tutorial."
+        }
+      }
+    },
+    {
+      "id": "4-2-3-depth-map-data-shows-anomalies",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Depth map data shows anomalies",
+      "triggers": [
+        "depth map data anomalies",
+        "depth data almost entirely zero",
+        "no depth data displayed"
+      ],
+      "entry": "check_data",
+      "nodes": {
+        "check_data": {
+          "type": "action",
+          "title": "Confirm the depth data anomaly",
+          "body": "The depth data obtained is almost entirely zero, and in many cases, no data is displayed at all.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Depth data is virtually zero",
+              "url": "/sop-packs/r1/assets/image65.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Confirmed: depth data is zero/missing",
+              "next": "escalate"
+            }
+          ]
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Contact technical support to upgrade to R1 Stereo Patch X5 0.0.0.15.",
+          "post_actions": [
+            "Contact technical support to upgrade to R1 Stereo Patch X5 0.0.0.15"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-3-1-1-unable-to-enter-zero-torque-mode-upon-startup",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Unable to enter zero-torque mode upon startup",
+      "triggers": [
+        "unable to enter zero-torque mode",
+        "indicator light flashing blue or red continuously",
+        "fails to enter zero-torque mode on startup"
+      ],
+      "entry": "classify_light",
+      "nodes": {
+        "classify_light": {
+          "type": "question",
+          "title": "Identify the indicator light fault",
+          "body": "After the robot is powered on, the indicator light flashes blue or red continuously and the robot fails to enter zero-torque mode. Identify which color the indicator light is flashing.",
+          "options": [
+            {
+              "label": "Flashing blue (PC1 fault)",
+              "next": "repl_pc1"
+            },
+            {
+              "label": "Flashing red (motor hardware fault)",
+              "next": "check_autostart"
+            }
+          ]
+        },
+        "repl_pc1": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Flashing blue indicates a PC1 fault: memory overflow caused by improper API calls during secondary development, leading to a system freeze. The only solution is to replace the PC1 unit.",
+          "post_actions": [
+            "Replace the PC1 unit"
+          ]
+        },
+        "check_autostart": {
+          "type": "action",
+          "title": "Disconnect PC1-PC2 cable and restart",
+          "body": "Verify whether an auto-start script is preventing the motion control program from loading correctly. Disconnect the communication cable between PC1 and PC2, then restart the robot to see if it can successfully enter zero-torque mode.",
+          "media": [
+            {
+              "type": "image",
+              "label": "R1 backplane: Ethernet cable connecting PC1 and PC2",
+              "url": "/sop-packs/r1/assets/image66.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Enters motion control mode after disconnect",
+              "next": "disable_script"
+            },
+            {
+              "label": "Cannot locate the auto-start script",
+              "next": "reflash_pc2"
+            },
+            {
+              "label": "Still fails to enter zero-torque",
+              "next": "check_joints"
+            }
+          ]
+        },
+        "disable_script": {
+          "type": "action",
+          "title": "Disable the auto-start script",
+          "body": "If the robot enters the Unitree motion control mode after the cable is disconnected, the issue is caused by an auto-start script; disable this script.",
+          "options": [
+            {
+              "label": "Script disabled, issue resolved",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "reflash_pc2": {
+          "type": "action",
+          "title": "Re-flash the PC2 image",
+          "body": "If you cannot locate the auto-start script, re-flash the PC2 image.",
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still failing",
+              "next": "escalate"
+            }
+          ]
+        },
+        "check_joints": {
+          "type": "action",
+          "title": "Rotate each joint to check for damping",
+          "body": "With the robot powered off, rotate each of its joints. If you encounter significant resistance (damping) in any joint, the motor for that joint is likely faulty and requires replacement.",
+          "options": [
+            {
+              "label": "Significant resistance in a joint",
+              "next": "repl_motor"
+            },
+            {
+              "label": "No noticeable resistance",
+              "next": "check_app"
+            }
+          ]
+        },
+        "repl_motor": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If a joint shows significant resistance (damping), the motor for that joint is likely faulty and requires replacement.",
+          "post_actions": [
+            "Replace the faulty joint motor"
+          ]
+        },
+        "check_app": {
+          "type": "question",
+          "title": "Can the robot connect to the app?",
+          "body": "Check whether the robot can successfully connect to the app.",
+          "options": [
+            {
+              "label": "Yes, it connects to the app",
+              "next": "use_app_error"
+            },
+            {
+              "label": "No, it cannot connect",
+              "next": "ping_pc1"
+            }
+          ]
+        },
+        "use_app_error": {
+          "type": "action",
+          "title": "Diagnose using app error information",
+          "body": "If the robot connects to the app, refer to the error information provided within the app to diagnose the issue.",
+          "media": [
+            {
+              "type": "image",
+              "label": "R1 App: Motor connection timed out",
+              "url": "/sop-packs/r1/assets/image67.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Diagnosed and resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Not resolved",
+              "next": "ping_pc1"
+            }
+          ]
+        },
+        "ping_pc1": {
+          "type": "action",
+          "title": "Ping PC1 (192.168.123.161)",
+          "body": "Ping 192.168.123.161 (PC1). If the ping fails, it is highly likely that PC1 is faulty.",
+          "options": [
+            {
+              "label": "Ping fails",
+              "next": "pc1_faulty"
+            },
+            {
+              "label": "Ping succeeds",
+              "next": "ping_pc2"
+            }
+          ]
+        },
+        "pc1_faulty": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If pinging 192.168.123.161 (PC1) fails, it is highly likely that PC1 is faulty and needs replacement.",
+          "post_actions": [
+            "Replace PC1"
+          ]
+        },
+        "ping_pc2": {
+          "type": "action",
+          "title": "Ping PC2 (192.168.123.164)",
+          "body": "Ping 192.168.123.164 (PC2). If the ping fails, it is highly likely that PC2 is faulty; in this case, use SSH to access the robot's NX unit and check the motor status.",
+          "options": [
+            {
+              "label": "Ping fails",
+              "next": "pc2_faulty"
+            },
+            {
+              "label": "Ping succeeds",
+              "next": "escalate"
+            }
+          ]
+        },
+        "pc2_faulty": {
+          "type": "action",
+          "title": "Check motor status in NX via SSH",
+          "body": "If PC2 ping fails, it is highly likely that PC2 is faulty. Use SSH to access the robot's NX unit and check the motor status by subscribing to the `lowstate::DDS` topic.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Subscribing to motor data on the lowstate::DDS topic in NX",
+              "url": "/sop-packs/r1/assets/image68.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Motor status checked",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The robot can now enter zero-torque mode upon startup."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue is not resolved by the above steps, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-3-1-2-lie-down-immediately-upon-entering-the-motion-control-area",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Lie down immediately upon entering the motion control area",
+      "triggers": [
+        "lies down immediately in motion control mode",
+        "reclines upon entering motion control mode",
+        "reclines again after standing"
+      ],
+      "entry": "loosen_screws",
+      "nodes": {
+        "loosen_screws": {
+          "type": "action",
+          "title": "Loosen the left-side panel screws",
+          "body": "The issue may be caused by a stuck button on the back. The first circular button on the left side of the rear interface panel controls the automatic reclining/upright function. This is typically due to the screws on the left-side panel being tightened too much; loosening them slightly should resolve the problem.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Automatic recline/upright button",
+              "url": "/sop-packs/r1/assets/image69.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still reclines",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The robot no longer reclines immediately after entering motion control mode."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue persists after loosening the screws, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-3-1-3-r1-docking-station-cannot-be-reached-via-ping",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "R1 docking station cannot be reached via ping",
+      "triggers": [
+        "docking station cannot be reached via ping",
+        "docking station unreachable via ping",
+        "expansion dock unreachable"
+      ],
+      "entry": "loosen_screws",
+      "nodes": {
+        "loosen_screws": {
+          "type": "action",
+          "title": "Loosen the four screws and add spacers",
+          "body": "The back of the R1 unit is uneven; tightening the screws causes the PCB of the expansion dock to deform, which crushes the components on the carrier board. Loosen the four screws, and add spacers at the points where the screws secure the expansion dock to the R1 robot's back panel.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Screw hole washer",
+              "url": "/sop-packs/r1/assets/image70.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Docking station now reachable via ping",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still unreachable",
+              "next": "check_mounting"
+            }
+          ]
+        },
+        "check_mounting": {
+          "type": "action",
+          "title": "Check the R1 mounting position on the hanger",
+          "body": "Pay attention to where the R1 is positioned on the hanger; if it's placed incorrectly, it might press against the docking station, which could likewise cause the docking station to become unreachable via ping.",
+          "media": [
+            {
+              "type": "image",
+              "label": "R1 mounting method",
+              "url": "/sop-packs/r1/assets/image71.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still unreachable",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The R1 docking station is now reachable via ping."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the docking station is still unreachable, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-4-2system-flashing-tutorial",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "System Flashing Tutorial",
+      "triggers": [
+        "system flashing",
+        "system recovery",
+        "re-flash PC2 system image"
+      ],
+      "entry": "prepare",
+      "nodes": {
+        "prepare": {
+          "type": "action",
+          "title": "Prepare for system recovery",
+          "body": "Before beginning the system recovery, back up your important data. Required tools: an M.2 NVMe SSD reader (e.g. a USB M.2 external drive enclosure); a complete set of Torx and hex screwdrivers (hex T30, Torx T10) and a Phillips-head screwdriver (PH00). Download the latest R1 PC2 system image file (.bz2 format) from the Documentation Center. You will also need a computer running Ubuntu with at least 250 GB of disk space.",
+          "options": [
+            {
+              "label": "Preparation complete",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "System recovery preparation is complete; proceed with the system flashing per the Documentation Center guide."
+        }
+      }
+    },
+    {
+      "id": "4-4-3-nvidia-system-crash",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Nvidia system crash",
+      "triggers": [
+        "nvidia system crash",
+        "only NVIDIA logo appears",
+        "system fails to boot",
+        "cannot ping 192.168.123.164"
+      ],
+      "entry": "reflash",
+      "nodes": {
+        "reflash": {
+          "type": "action",
+          "title": "Re-flash the system and reinstall the hard drive",
+          "body": "The system on PC2 may have crashed. Try re-flashing the system, then reinstall the hard drive into PC2 to see if it boots correctly.",
+          "options": [
+            {
+              "label": "Boots correctly",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Still fails to boot",
+              "next": "check_bracket"
+            }
+          ]
+        },
+        "check_bracket": {
+          "type": "action",
+          "title": "Check the hard drive mounting bracket and screws",
+          "body": "The hard drive mounting bracket or screws may be loose or missing. Reinstall the bracket or screws and secure the hard drive.",
+          "options": [
+            {
+              "label": "Boots correctly",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Cannot find the necessary parts",
+              "next": "escalate_parts"
+            },
+            {
+              "label": "Still fails to boot",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The PC2 system boots correctly after re-flashing and/or securing the hard drive."
+        },
+        "escalate_parts": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If you cannot find the necessary bracket/screw parts, contact after-sales support to have them sent to you.",
+          "post_actions": [
+            "Contact after-sales support for parts"
+          ]
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the system still fails to boot after re-flashing the image, contact official after-sales support.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-5-1-diagnose-abnormal-walking-levels",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Diagnose abnormal walking levels",
+      "triggers": [
+        "abnormal walking",
+        "diagnose abnormal walking levels",
+        "motion control abnormal"
+      ],
+      "entry": "understand_levels",
+      "nodes": {
+        "understand_levels": {
+          "type": "action",
+          "title": "Understand the abnormal walking level model",
+          "body": "Generally, the problem level decreases nonlinearly. For example, after performing certain operations on R1 at the 00-Lost-Control level, it can be restored to levels 01, 02 or 03, ultimately completing the repair.",
+          "options": [
+            {
+              "label": "Proceed to detailed analysis",
+              "next": "to_detail"
+            }
+          ]
+        },
+        "to_detail": {
+          "type": "jump",
+          "target_flow": "4-5-3-detailed-analysis-of-robot-issues"
+        }
+      }
+    },
+    {
+      "id": "4-5-3-detailed-analysis-of-robot-issues",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Detailed analysis of robot issues",
+      "triggers": [
+        "abnormal walking behavior",
+        "motor angle abnormal",
+        "IMU deviation",
+        "robot drifts while walking",
+        "robot turns while walking",
+        "robot walks with a limp"
+      ],
+      "entry": "check_standing_posture",
+      "nodes": {
+        "check_standing_posture": {
+          "type": "question",
+          "title": "Check the locked-standing posture at startup",
+          "body": "During the startup process, the action angle in the locked-standing state is fixed, so major motor angle issues can be detected during this phase. Compare the robot's posture with the standard locked-standing stance.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Standard stance with R1 in locked-standing mode",
+              "url": "/sop-packs/r1/assets/image75.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Posture deviates significantly (tilted waist / leg motor angle issues)",
+              "next": "check_joint_collision"
+            },
+            {
+              "label": "Posture looks normal",
+              "next": "check_drunk_tilt"
+            }
+          ]
+        },
+        "check_joint_collision": {
+          "type": "question",
+          "title": "Are the joints colliding?",
+          "body": "At this stage, it is common for joints to collide due to significant motor angle issues.",
+          "options": [
+            {
+              "label": "Yes, joints are colliding",
+              "next": "revert_damping"
+            },
+            {
+              "label": "No collision, but the posture is still off",
+              "next": "motor_calibration"
+            }
+          ]
+        },
+        "revert_damping": {
+          "type": "action",
+          "title": "Revert to damping mode and perform calibration",
+          "body": "If joints collide due to significant motor angle issues, immediately revert to damping mode and perform calibration.",
+          "options": [
+            {
+              "label": "Calibration completed",
+              "next": "resolved_posture"
+            }
+          ]
+        },
+        "motor_calibration": {
+          "type": "action",
+          "title": "Perform motor calibration",
+          "body": "If the locked-standing posture differs significantly from the standard (such as a tilted waist or issues with leg motor angles), perform motor calibration first.",
+          "options": [
+            {
+              "label": "Posture corrected",
+              "next": "resolved_posture"
+            },
+            {
+              "label": "Posture still abnormal",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_posture": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The locked-standing posture is corrected after motor calibration."
+        },
+        "check_drunk_tilt": {
+          "type": "question",
+          "title": "Does the robot tilt in one direction as if drunk?",
+          "body": "If the entire body of the robot is tilted — as if a supposedly vertical pole is leaning in a certain direction — this indicates inaccurate IMU data.",
+          "options": [
+            {
+              "label": "Yes, the entire body is tilted",
+              "next": "imu_calibration"
+            },
+            {
+              "label": "No, it stands normally but walking is abnormal",
+              "next": "check_walking"
+            }
+          ]
+        },
+        "imu_calibration": {
+          "type": "action",
+          "title": "Perform IMU calibration",
+          "body": "IMU calibration will reset the balance position perceived by the IMU, eliminating the erroneous increment that causes the robot to fall in the opposite direction.",
+          "options": [
+            {
+              "label": "Balance restored",
+              "next": "resolved_imu"
+            },
+            {
+              "label": "Still tilting",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_imu": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The robot's balance is restored after IMU calibration."
+        },
+        "check_walking": {
+          "type": "question",
+          "title": "Identify the abnormal walking behavior",
+          "body": "If the robot can stand normally but has an abnormal walking posture, consider adjusting the bias settings. Abnormal walking behavior is typically manifested as roll axis interference, yaw axis interference, or pitch axis interference.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Diagram of Abnormal Walking Behavior Directions in Robots",
+              "url": "/sop-packs/r1/assets/image76.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Roll axis: the robot drifts in a direction while walking",
+              "next": "roll_fix"
+            },
+            {
+              "label": "Yaw axis: the robot turns in a direction",
+              "next": "yaw_fix"
+            },
+            {
+              "label": "Pitch axis: the actual speed gets a special increment",
+              "next": "pitch_fix"
+            }
+          ]
+        },
+        "roll_fix": {
+          "type": "action",
+          "title": "Adjust the roll motors of both legs simultaneously",
+          "body": "Roll axis interference may come from the IMU bias on the Roll axis or from the lateral roll motors of the left and right legs. Adjust the roll motors of both legs simultaneously clockwise (to increase the value) or counterclockwise (to decrease the value).",
+          "media": [
+            {
+              "type": "image",
+              "label": "Diagram of Abnormal Roll-Axis Posture for Left and Right Legs – Parallelogram",
+              "url": "/sop-packs/r1/assets/image77.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Adjustment completed",
+              "next": "resolved_walk"
+            }
+          ]
+        },
+        "yaw_fix": {
+          "type": "action",
+          "title": "Correct the left and right thigh roll motor angles",
+          "body": "Yaw axis interference is generally caused by incorrect angles of the left and right thigh roll motors. When the angles of the two legs differ, the outward foot has a longer stride, creating a differential that causes the robot to deviate (and a noticeable limp when the difference is large). Correct the motor angles.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Schematic diagram of abnormal posture of left and right leg Roll axis – trapezoid",
+              "url": "/sop-packs/r1/assets/image78.png"
+            },
+            {
+              "type": "image",
+              "label": "Diagram of Abnormal Roll-Axis Posture for Left and Right Legs – Triangle",
+              "url": "/sop-packs/r1/assets/image79.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Angles corrected",
+              "next": "resolved_walk"
+            }
+          ]
+        },
+        "pitch_fix": {
+          "type": "action",
+          "title": "Adjust both thigh pitch motors simultaneously",
+          "body": "Pitch axis interference may come from forward/backward tilt of the IMU or from the pitch motors on both thighs. Tilting backward causes the motor to rotate forward (increase value); tilting forward causes the motor to rotate backward (decrease value). Adjust both motors simultaneously.",
+          "options": [
+            {
+              "label": "Adjustment completed",
+              "next": "resolved_walk"
+            }
+          ]
+        },
+        "resolved_walk": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Bias adjustment completed. Note: motor bias and IMU bias have a compensatory relationship, so closely observe the actual walking posture during testing to distinguish the phenomena.",
+          "post_actions": [
+            "Observe the robot's walking posture during testing to confirm the adjustment"
+          ]
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the posture or walking behavior remains abnormal after calibration and adjustment, contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-5-4-operation",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Operation (Motor / IMU calibration and offset)",
+      "triggers": [
+        "motor calibration",
+        "IMU calibration",
+        "motor offset",
+        "IMU offset",
+        "bias configuration"
+      ],
+      "entry": "choose_operation",
+      "nodes": {
+        "choose_operation": {
+          "type": "question",
+          "title": "Which operation do you need to perform?",
+          "body": "This section covers how to perform calibration and bias (offset) configuration for the motors and the IMU.",
+          "options": [
+            {
+              "label": "Motor calibration",
+              "next": "motor_calibration"
+            },
+            {
+              "label": "Motor offset (bias) configuration",
+              "next": "motor_offset"
+            },
+            {
+              "label": "IMU calibration",
+              "next": "imu_calibration"
+            },
+            {
+              "label": "IMU offset configuration",
+              "next": "imu_offset"
+            }
+          ]
+        },
+        "motor_calibration": {
+          "type": "action",
+          "title": "Calibrate the motors",
+          "body": "Refer to https://support.unitree.com/home/zh/R1_developer/calibration_26dof to calibrate the motor.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "Strictly follow the postures in the video tutorial and never rotate the joints in the wrong direction. Repeated calibration with incorrect postures will damage the motor configuration file; this issue is not covered under warranty."
+            },
+            {
+              "level": "warning",
+              "text": "After calibration, the errors \"Joint Over Limit\" or \"Joint Over Voltage\" indicate a problem with the calibration posture."
+            }
+          ],
+          "options": [
+            {
+              "label": "Calibration completed without errors",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Got \"Joint Over Limit\" or \"Joint Over Voltage\"",
+              "next": "recheck_posture"
+            }
+          ]
+        },
+        "recheck_posture": {
+          "type": "action",
+          "title": "Recheck the calibration posture",
+          "body": "These two errors indicate a problem with the calibration posture. Strictly follow the postures in the video tutorial and never rotate the joints in the wrong direction.",
+          "options": [
+            {
+              "label": "Calibration completed without errors",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Errors persist",
+              "next": "escalate"
+            }
+          ]
+        },
+        "motor_offset": {
+          "type": "action",
+          "title": "Configure the motor offset",
+          "body": "In the app, go to \"Body\", click \"Offset Configuration\", click on the joint you wish to adjust, and set the motor offset in the adjustment window. There is no need to lift the robot; configuration can be performed while the robot is standing and takes effect immediately without a restart.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "When dealing with configuration deviations involving abnormal gait and balance instability, only the left/right leg roll motors and the left/right leg pitch motors should be used. Do not arbitrarily adjust other motors; if the robot falls and is damaged due to adjusting other motors, it is not covered under warranty."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "Go to Body within the app",
+              "url": "/sop-packs/r1/assets/image8.png"
+            },
+            {
+              "type": "image",
+              "label": "Click Offset Configuration",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_22c03f9f-1dcd-48f0-b927-cdd1521f79ag.jpg"
+            },
+            {
+              "type": "image",
+              "label": "Click on the joint you wish to adjust",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_bd243d16-7b71-4c82-9b8d-e9e7ae3a18bg.jpg"
+            },
+            {
+              "type": "image",
+              "label": "Set motor offset",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_ad1fb84c-9ab4-4b6b-9fa1-afed12e67b4g.jpg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Show scenario examples",
+              "next": "motor_scenarios"
+            },
+            {
+              "label": "Configuration completed",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "motor_scenarios": {
+          "type": "question",
+          "title": "Which symptom matches your situation?",
+          "body": "Choose the configuration scenario that matches the symptom you are seeing.",
+          "options": [
+            {
+              "label": "Robot leans forward or takes small, shuffling steps",
+              "next": "scenario_lean_forward"
+            },
+            {
+              "label": "Robot leans to the left (left leg feels shorter)",
+              "next": "scenario_lean_left"
+            },
+            {
+              "label": "Robot veers when rotating in place",
+              "next": "scenario_rotate"
+            },
+            {
+              "label": "Wrist collides with the hip while walking (especially with dexterous hand)",
+              "next": "scenario_wrist"
+            }
+          ]
+        },
+        "scenario_lean_forward": {
+          "type": "action",
+          "title": "Adjust both leg pitch motors simultaneously",
+          "body": "Try adjusting both the left and right leg pitch motors simultaneously by adding -0.5 and observe if there is any improvement. If there is some improvement but not significant, find the most stable offset between -0.5 and -2. If the issue does not noticeably improve even at -2, consider alternative solutions.",
+          "options": [
+            {
+              "label": "Improvement observed",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "No noticeable improvement",
+              "next": "escalate"
+            }
+          ]
+        },
+        "scenario_lean_left": {
+          "type": "action",
+          "title": "Adjust the left/right leg roll motor",
+          "body": "Robot leans to the left: adjust the left leg roll motor by adding +0.5 to move the left leg away from the right leg, testing between +0.5 and +2 for the most stable offset. If the robot tilts to the right instead, adjust the right leg roll motor, testing values between -0.5 and -2. If no noticeable improvement, consider alternative solutions.",
+          "options": [
+            {
+              "label": "Improvement observed",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "No noticeable improvement",
+              "next": "escalate"
+            }
+          ]
+        },
+        "scenario_rotate": {
+          "type": "action",
+          "title": "Adjust both leg roll motors simultaneously",
+          "body": "Adjust both the left leg roll motor and the right leg roll motor simultaneously: add +0.5 to the left leg and -0.5 to the right leg to increase the distance between the legs. Experiment with +0.5 to +1 for the left leg and -0.5 to -1 for the right leg, keeping the absolute values of the offsets equal. If the issue does not improve significantly, consider alternative solutions.",
+          "options": [
+            {
+              "label": "Improvement observed",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "No noticeable improvement",
+              "next": "escalate"
+            }
+          ]
+        },
+        "scenario_wrist": {
+          "type": "action",
+          "title": "Adjust both shoulder roll motors simultaneously",
+          "body": "Adjust both the left shoulder roll motor and the right shoulder roll motor simultaneously: add +0.5 to the left and -0.5 to the right to move both hands away from the body. For the left, experiment with +0.5 to +1; for the right, try -0.5 to -1, keeping the absolute values of the offsets equal. If the issue does not improve significantly, consider other solutions.",
+          "options": [
+            {
+              "label": "Improvement observed",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "No noticeable improvement",
+              "next": "escalate"
+            }
+          ]
+        },
+        "imu_calibration": {
+          "type": "action",
+          "title": "Perform IMU calibration",
+          "body": "In the app, click \"Body\", scroll down and tap \"Calibrate\". Lift R1 and place the level on the handle at the back; when the level indicates a horizontal position, press the calibration button. If no level is available, a smartphone IMU can be used as a substitute (accuracy is reduced), or use the hip-mounted level if equipped.",
+          "callouts": [
+            {
+              "level": "warning",
+              "text": "Before calibration, install the waist locking block."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "Click Body",
+              "url": "/sop-packs/r1/assets/image7.png"
+            },
+            {
+              "type": "image",
+              "label": "Scroll down and tap Calibrate",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_71b3a262-7cc7-430f-8135-12e7e1737f0g.jpg"
+            },
+            {
+              "type": "image",
+              "label": "Calibration interface",
+              "url": "/sop-packs/r1/assets/img_v3_0217n_eeb8f9ad-e5cf-42c0-9091-da83550eeaeg.jpg"
+            },
+            {
+              "type": "image",
+              "label": "Place the level on the handle at the back",
+              "url": "/sop-packs/r1/assets/image4.png"
+            },
+            {
+              "type": "image",
+              "label": "Use a smartphone IMU as a substitute",
+              "url": "/sop-packs/r1/assets/image.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Calibration completed",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "imu_offset": {
+          "type": "action",
+          "title": "Configure IMU offset",
+          "body": "Tap [Body Info] and scroll down to locate the IMU data status, then open the Offset Settings. Increasing the Roll value in the negative direction makes the robot adjust its posture to the right; in the positive direction, to the left. Increasing the pitch value in the negative direction makes the robot adjust backward; in the positive direction, forward.",
+          "callouts": [
+            {
+              "level": "info",
+              "text": "For some app versions, the positions of the plus and minus signs may vary; refer to the numerical values as the standard. The control program only references the crotch IMU data; if your program uses the body IMU, adjustments can also be made."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "IMU Data State - Bias Configuration",
+              "url": "/sop-packs/r1/assets/image88.png"
+            },
+            {
+              "type": "image",
+              "label": "Offset Settings",
+              "url": "/sop-packs/r1/assets/image1.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Configuration completed",
+              "next": "resolved_ok"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The calibration or offset configuration is complete."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue does not improve after the recommended adjustments, consider alternative solutions or contact technical support for further diagnosis.",
+          "post_actions": [
+            "Upload device logs",
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-6-1-remote-controller-fails-to-charge",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Remote controller fails to charge",
+      "triggers": [
+        "remote controller fails to charge",
+        "remote controller won't charge",
+        "remote not charging"
+      ],
+      "entry": "which_remote",
+      "nodes": {
+        "which_remote": {
+          "type": "question",
+          "title": "Which remote controller are you using?",
+          "body": "The reset procedure differs between the R1 remote control and the R3 remote controller.",
+          "options": [
+            {
+              "label": "R1 remote control",
+              "next": "r1_reset"
+            },
+            {
+              "label": "R3 remote controller",
+              "next": "r3_reset"
+            }
+          ]
+        },
+        "r1_reset": {
+          "type": "action",
+          "title": "Reset the R1 remote and charge with a slow charger",
+          "body": "Insert a pin (or a similar object) into the reset hole on the back of the remote, then charge the remote using a slow charger (with a power output of ≤ 10W).",
+          "media": [
+            {
+              "type": "image",
+              "label": "R1 remote reset hole",
+              "url": "/sop-packs/r1/assets/image90.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Charging now works",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "escalate"
+            }
+          ]
+        },
+        "r3_reset": {
+          "type": "action",
+          "title": "Reset the R3 remote and charge with a slow charger",
+          "body": "Long-press the power button for 15 seconds to reset, then charge the remote using a slow charger (with a power output of ≤ 10W).",
+          "options": [
+            {
+              "label": "Charging now works",
+              "next": "resolved_ok"
+            },
+            {
+              "label": "Issue persists",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The remote controller is now charging correctly."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue persists, contact official support for after-sales assistance.",
+          "post_actions": [
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-6-2-remote-control-malfunctioning",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Remote control malfunctioning",
+      "triggers": [
+        "remote control malfunctioning",
+        "remote keeps moving in one direction",
+        "remote buttons have no effect",
+        "remote controller fails to operate robot"
+      ],
+      "entry": "which_symptom",
+      "nodes": {
+        "which_symptom": {
+          "type": "question",
+          "title": "Which symptom are you seeing?",
+          "body": "Identify how the remote controller is misbehaving.",
+          "options": [
+            {
+              "label": "Behaves abnormally (e.g., keeps moving in one specific direction)",
+              "next": "check_status_abnormal"
+            },
+            {
+              "label": "Fails to operate the robot (no buttons or controls have any effect)",
+              "next": "check_status_nofeedback"
+            }
+          ]
+        },
+        "check_status_abnormal": {
+          "type": "action",
+          "title": "Check the remote controller status in the app",
+          "body": "Navigate to Device > Peripheral Configuration > Remote Controller Status to check the status of the buttons and joysticks.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Remote Control Status Screen",
+              "url": "/sop-packs/r1/assets/image91.jpeg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Status appears incorrect",
+              "next": "calibrate"
+            },
+            {
+              "label": "Status appears correct",
+              "next": "escalate"
+            }
+          ]
+        },
+        "calibrate": {
+          "type": "action",
+          "title": "Calibrate the remote controller",
+          "body": "Hold the remote without touching the joysticks, then press and release the F1 and F3 buttons simultaneously. The remote will emit a continuous \"beep... beep...\" (once per second), indicating calibration mode. Move both joysticks to their maximum extent and rotate them through several full circles. Once the beeping stops, press the F3 button once to apply and complete the calibration.",
+          "options": [
+            {
+              "label": "Calibration completed and issue resolved",
+              "next": "resolved"
+            },
+            {
+              "label": "Issue persists",
+              "next": "escalate"
+            }
+          ]
+        },
+        "check_status_nofeedback": {
+          "type": "action",
+          "title": "Check the remote controller status in the app",
+          "body": "Check whether the remote controller status page accurately reflects the current state of the buttons and joysticks.",
+          "options": [
+            {
+              "label": "Status page reflects the buttons/joysticks correctly",
+              "next": "check_binding"
+            },
+            {
+              "label": "Status page does not provide accurate feedback",
+              "next": "escalate"
+            }
+          ]
+        },
+        "check_binding": {
+          "type": "action",
+          "title": "Verify the remote controller binding",
+          "body": "Go to Device > Peripheral Configuration > Remote Controller Binding and verify that the bound remote controller ID matches the ID of the controller you are using (the ID is case-sensitive). If they do not match, update the binding to the correct ID, then attempt to operate the robot again.",
+          "options": [
+            {
+              "label": "ID was wrong; corrected binding and robot now responds",
+              "next": "resolved"
+            },
+            {
+              "label": "ID is correct but robot still does not respond",
+              "next": "pair_mode"
+            }
+          ]
+        },
+        "pair_mode": {
+          "type": "action",
+          "title": "Enter pairing mode (newer device versions)",
+          "body": "For newer device versions with the protocol upgrade, after entering the remote controller ID, long-press the SELECT button to enter pairing mode. In a strong-signal environment, automatic pairing is typically established within 3 seconds.",
+          "options": [
+            {
+              "label": "Paired successfully and robot responds",
+              "next": "resolved"
+            },
+            {
+              "label": "Pairing failed (remote emits \"beep-beep-beep\")",
+              "next": "verify_pairing"
+            }
+          ]
+        },
+        "verify_pairing": {
+          "type": "action",
+          "title": "Verify the ID and device version",
+          "body": "If pairing fails, verify two things: first, that the remote controller ID was entered correctly; second, whether your device is a newer version. For an older R3 remote controller, Unitree provides dedicated upgrade software to update the controller with one click.",
+          "options": [
+            {
+              "label": "Resolved after correcting the ID or upgrading",
+              "next": "resolved"
+            },
+            {
+              "label": "Still not working",
+              "next": "rule_out"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The remote controller is now operating correctly."
+        },
+        "rule_out": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the remote controller status is normal and the ID is correctly bound, the remote controller can be ruled out as the source of the issue; investigate other causes or contact official support.",
+          "post_actions": [
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Contact official customer support for further diagnosis.",
+          "post_actions": [
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-6-3-remote-controller-joystick-broken-physically-damaged",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Remote controller joystick broken / physically damaged",
+      "triggers": [
+        "remote controller joystick broken",
+        "buttons fail to spring back",
+        "remote indicator light faulty",
+        "remote physically damaged"
+      ],
+      "entry": "identify_damage",
+      "nodes": {
+        "identify_damage": {
+          "type": "question",
+          "title": "Which component is damaged?",
+          "body": "The module containing the damaged component(s) needs to be replaced. Refer to the disassembly documentation (https://drive.google.com/file/d/1wec4qVAJOQbOiJyxaJwkG85wcy4_Mja0/view) for instructions on how to disassemble the remote controller.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Remote Control Disassembly Diagram - Left Half",
+              "url": "/sop-packs/r1/assets/image92.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "L1 or L2 buttons are damaged",
+              "next": "replace_shoulder"
+            },
+            {
+              "label": "Signal reception is poor",
+              "next": "replace_antenna"
+            },
+            {
+              "label": "Left joystick or charging port is damaged",
+              "next": "replace_joystick"
+            },
+            {
+              "label": "Power indicator light is damaged",
+              "next": "replace_power_board"
+            },
+            {
+              "label": "Directional buttons, Select, F1, or PG/ST indicator lights are damaged",
+              "next": "replace_left_button"
+            },
+            {
+              "label": "A right-side module component is damaged",
+              "next": "right_side"
+            }
+          ]
+        },
+        "replace_shoulder": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the left shoulder button board and keycaps module.",
+          "post_actions": [
+            "Replace the left shoulder button board and keycaps"
+          ]
+        },
+        "replace_antenna": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If signal reception is poor, replace both the antenna and the left joystick board.",
+          "post_actions": [
+            "Replace the antenna and the left joystick board"
+          ]
+        },
+        "replace_joystick": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the left joystick board module.",
+          "post_actions": [
+            "Replace the left joystick board"
+          ]
+        },
+        "replace_power_board": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the power board module.",
+          "post_actions": [
+            "Replace the power board"
+          ]
+        },
+        "replace_left_button": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the left button board and keycaps module.",
+          "post_actions": [
+            "Replace the left button board and keycaps"
+          ]
+        },
+        "right_side": {
+          "type": "action",
+          "title": "Identify the right-side module to replace",
+          "body": "Refer to the disassembly documentation and the right-half diagram to identify the damaged right-side module, then replace the corresponding module.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Remote Control Disassembly Diagram - Right Half",
+              "url": "/sop-packs/r1/assets/image93.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Module replaced and issue resolved",
+              "next": "resolved"
+            },
+            {
+              "label": "Unable to identify the damaged module",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The damaged remote controller module was replaced and the issue is resolved."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Contact official support for after-sales assistance with the remote controller repair.",
+          "post_actions": [
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-7-abnormal-vocal-timbre",
+      "type": "troubleshoot",
+      "category": "Fixes for Other Issues",
+      "title": "Abnormal vocal timbre",
+      "triggers": [
+        "abnormal vocal timbre",
+        "voice sometimes sounds male and sometimes female",
+        "voice changing gender"
+      ],
+      "entry": "update_firmware",
+      "nodes": {
+        "update_firmware": {
+          "type": "action",
+          "title": "Update the firmware via the app",
+          "body": "This is caused by network issues: if the connection to the Doubao model is unstable, the system defaults to a local female voice. Update the firmware via the app to resolve it; this will also be fixed in future versions.",
+          "options": [
+            {
+              "label": "Issue resolved",
+              "next": "resolved"
+            },
+            {
+              "label": "Issue persists",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The vocal timbre issue is resolved after updating the firmware."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "If the issue persists after the firmware update, contact official support for further diagnosis.",
+          "post_actions": [
+            "Submit a diagnostic ticket with the device SN"
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "5-1-1-hands-install",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "Hands Install",
+      "triggers": [
+        "dexterous hand installation",
+        "install Dex3 dexterous hand",
+        "hands install"
+      ],
+      "entry": "install_guide",
+      "nodes": {
+        "install_guide": {
+          "type": "action",
+          "title": "Follow the Dex3 Dexterous Hand Installation Instructions",
+          "body": "Follow the Dex3 Dexterous Hand Installation Instructions at https://support.unitree.com/home/en/R1_developer/Dex3-1%20Installation",
+          "options": [
+            {
+              "label": "Installation completed",
+              "next": "resolved"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The Dex3 dexterous hand installation is complete."
+        }
+      }
+    },
+    {
+      "id": "5-1-2-hardware-failure",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "Hardware failure",
+      "triggers": [
+        "finger broken",
+        "finger jammed motor",
+        "rubber pad on finger came off",
+        "dexterous hand hardware failure"
+      ],
+      "entry": "identify_fault",
+      "nodes": {
+        "identify_fault": {
+          "type": "question",
+          "title": "What hardware fault are you seeing?",
+          "body": "Identify the hardware malfunction affecting the dexterous hand finger.",
+          "options": [
+            {
+              "label": "Finger broken or motor jammed",
+              "next": "replace_finger"
+            },
+            {
+              "label": "Rubber pad on the finger has come off",
+              "next": "glue_pad"
+            }
+          ]
+        },
+        "replace_finger": {
+          "type": "action",
+          "title": "Replace the faulty finger",
+          "body": "Replace the faulty finger(s), divided into index finger and thumb. Refer to the aftersales video: https://drive.google.com/file/d/1CS6fctwKv7iuyK_eBGSrgpUzi8KPSyeY/view",
+          "media": [
+            {
+              "type": "image",
+              "label": "Index finger connector fractured",
+              "url": "/sop-packs/r1/assets/image94.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Finger replaced and issue resolved",
+              "next": "resolved"
+            }
+          ]
+        },
+        "glue_pad": {
+          "type": "action",
+          "title": "Glue the rubber pad back on",
+          "body": "If the rubber pad on the finger has come off, glue it back on.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Rubber pad on index finger falls off",
+              "url": "/sop-packs/r1/assets/image95.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Pad reattached and issue resolved",
+              "next": "resolved"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The dexterous hand hardware fault is resolved."
+        }
+      }
+    },
+    {
+      "id": "5-1-3-no-calibration-movement-upon-startup",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "No calibration movement upon startup",
+      "triggers": [
+        "no calibration upon startup",
+        "no calibration movement upon startup",
+        "Dex3 no calibration procedure on startup"
+      ],
+      "entry": "check_lights",
+      "nodes": {
+        "check_lights": {
+          "type": "question",
+          "title": "Are the Dex3 motor indicator lights illuminated after powering on?",
+          "body": "After powering on, check whether the indicator lights on the Dex3 motors are illuminated.",
+          "options": [
+            {
+              "label": "None of them light up",
+              "next": "check_power"
+            },
+            {
+              "label": "Lights turn on after power-up",
+              "next": "check_isolation"
+            }
+          ]
+        },
+        "check_power": {
+          "type": "action",
+          "title": "Inspect the power wiring and measure the wrist power cable voltage",
+          "body": "If none of the motor indicator lights are illuminated, inspect the power wiring and measure the output voltage of the power cable for the wrist unit.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Wrist power cord",
+              "url": "/sop-packs/r1/assets/image3.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Power issue fixed, lights now turn on",
+              "next": "check_isolation"
+            }
+          ]
+        },
+        "check_isolation": {
+          "type": "question",
+          "title": "Is the communication isolation module installed correctly?",
+          "body": "Check whether the communication isolation module is installed correctly.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Communication Isolation Module",
+              "url": "/sop-packs/r1/assets/image96.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Not installed correctly",
+              "next": "reinstall_isolation"
+            },
+            {
+              "label": "Installed correctly, but calibration still fails",
+              "next": "replace_isolation"
+            }
+          ]
+        },
+        "reinstall_isolation": {
+          "type": "action",
+          "title": "Install the communication isolation module correctly",
+          "body": "Correct the installation of the communication isolation module.",
+          "options": [
+            {
+              "label": "Calibration now works",
+              "next": "resolved"
+            },
+            {
+              "label": "Still fails",
+              "next": "replace_isolation"
+            }
+          ]
+        },
+        "replace_isolation": {
+          "type": "action",
+          "title": "Replace the communication isolation module",
+          "body": "If it is installed correctly but calibration still fails, try replacing it with another communication isolation module.",
+          "options": [
+            {
+              "label": "Calibration now works",
+              "next": "resolved"
+            },
+            {
+              "label": "Still fails",
+              "next": "replace_cable"
+            }
+          ]
+        },
+        "replace_cable": {
+          "type": "action",
+          "title": "Replace the communication cable and switch docking station port",
+          "body": "Try replacing the communication cable and connecting it to a different port on the docking station.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Dex3 Communication Interface",
+              "url": "/sop-packs/r1/assets/image97.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Calibration now works",
+              "next": "resolved"
+            },
+            {
+              "label": "Still fails",
+              "next": "replace_arm"
+            }
+          ]
+        },
+        "replace_arm": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "If none of the above procedures restored the power-on calibration function, replace the entire arm assembly.",
+          "post_actions": [
+            "Replace the entire arm assembly"
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "The power-on calibration movement is restored."
+        }
+      }
+    },
+    {
+      "id": "5-1-4-abnormal-calibration-behavior-upon-startup",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "Abnormal calibration behavior upon startup",
+      "triggers": [
+        "calibration procedure incorrect during startup",
+        "fingers interfere during calibration",
+        "fingers collide during calibration",
+        "Dex3-1 calibration error"
+      ],
+      "entry": "check_fist",
+      "nodes": {
+        "check_fist": {
+          "type": "question",
+          "text": "During the standard startup calibration for the Dex3-1, does the device form a fist without any of the three fingers interfering with or touching one another?",
+          "image": "/sop-packs/r1/assets/image98.png",
+          "options": [
+            {
+              "label": "Yes",
+              "next": "calibration_ok"
+            },
+            {
+              "label": "No",
+              "next": "check_thumb_label"
+            }
+          ]
+        },
+        "check_thumb_label": {
+          "type": "action",
+          "text": "Any of the three fingers can perform the calibration. Since the fingers collide during calibration or the final step was not executed correctly, check the label on the thumb. In the app, navigate to Device Information and select the gear reduction ratio that matches the one indicated on the label.",
+          "images": [
+            "/sop-packs/r1/assets/image99.png",
+            "/sop-packs/r1/assets/image100.png",
+            "/sop-packs/r1/assets/image5.png"
+          ],
+          "options": [
+            {
+              "label": "Next",
+              "next": "restart_verify"
+            }
+          ]
+        },
+        "restart_verify": {
+          "type": "action",
+          "text": "After selecting the matching gear reduction ratio, restart the device and verify whether calibration completes successfully.",
+          "options": [
+            {
+              "label": "Next",
+              "next": "recheck_calibration"
+            }
+          ]
+        },
+        "recheck_calibration": {
+          "type": "question",
+          "text": "After restarting with the corrected gear reduction ratio, does calibration now complete successfully?",
+          "options": [
+            {
+              "label": "Yes",
+              "next": "calibration_ok"
+            },
+            {
+              "label": "No, a single finger still fails",
+              "next": "replace_finger"
+            }
+          ]
+        },
+        "replace_finger": {
+          "type": "outcome",
+          "status": "replace_part",
+          "text": "Calibration for an individual finger failed. This indicates a potential issue with that specific finger; replace it."
+        },
+        "calibration_ok": {
+          "type": "outcome",
+          "status": "resolved",
+          "text": "Calibration completes successfully; the issue is resolved."
+        }
+      }
+    },
+    {
+      "id": "5-1-5-anomalous-data-from-tactile-sensor",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "Anomalous data from tactile sensor",
+      "triggers": [
+        "no data from pressure sensor in app",
+        "pressure sensor data unchanged under pressure",
+        "anomalous data from tactile sensor"
+      ],
+      "entry": "check_scope",
+      "nodes": {
+        "check_scope": {
+          "type": "question",
+          "text": "When viewing data from the dexterous hand's pressure sensors in the app, no data appears or the data remains unchanged under pressure. Which fingers are affected?",
+          "options": [
+            {
+              "label": "Only certain fingers show anomalies",
+              "next": "replace_fingers"
+            },
+            {
+              "label": "All fingers show abnormalities",
+              "next": "replace_hand"
+            }
+          ]
+        },
+        "replace_fingers": {
+          "type": "outcome",
+          "status": "replace_part",
+          "text": "Only the sensors on certain fingers are showing anomalies; replace the affected fingers."
+        },
+        "replace_hand": {
+          "type": "outcome",
+          "status": "replace_part",
+          "text": "All fingers exhibit abnormalities; replace the entire hand."
+        }
+      }
+    },
+    {
+      "id": "5-1-6-overheating-of-finger-joint-windings",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "Overheating of finger joint windings",
+      "triggers": [
+        "finger motor winding overheating",
+        "finger joint winding overheat fault"
+      ],
+      "entry": "check_overheat",
+      "nodes": {
+        "check_overheat": {
+          "type": "question",
+          "text": "Does the finger motor exhibit a winding overheating fault while running the official SDK at room temperature and without any load?",
+          "image": "/sop-packs/r1/assets/image102.png",
+          "options": [
+            {
+              "label": "Yes, it overheats rapidly",
+              "next": "replace_finger"
+            }
+          ]
+        },
+        "replace_finger": {
+          "type": "outcome",
+          "status": "replace_part",
+          "text": "The device overheats rapidly under no load at room temperature; replace the corresponding finger unit."
+        }
+      }
+    },
+    {
+      "id": "5-2-1-hands-install",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "Hands Install",
+      "triggers": [
+        "BrainCo dexterous hand installation",
+        "hands install"
+      ],
+      "entry": "install_guide",
+      "nodes": {
+        "install_guide": {
+          "type": "action",
+          "text": "Follow the BrainCo Dexterous Hand Installation Instructions to install the hand.",
+          "options": [
+            {
+              "label": "Installation completed",
+              "next": "resolved"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "text": "The BrainCo dexterous hand installation is complete."
+        }
+      }
+    },
+    {
+      "id": "5-2-2-pc-software",
+      "type": "troubleshoot",
+      "category": "Dexterous Hand Malfunction",
+      "title": "PC Software",
+      "triggers": [
+        "BrainCo dexterous hand issue",
+        "unresolvable issue during use",
+        "check with BrainCo PC software"
+      ],
+      "entry": "use_pc_software",
+      "nodes": {
+        "use_pc_software": {
+          "type": "action",
+          "text": "Download and use the official BrainCo PC software to check the hand. Instructions: http://brainco-hz.com/docs/revolimb-hand/en/revo2/parameters.html",
+          "options": [
+            {
+              "label": "Check completed",
+              "next": "check_result"
+            }
+          ]
+        },
+        "check_result": {
+          "type": "question",
+          "text": "Did the check using the official PC software resolve the issue?",
+          "options": [
+            {
+              "label": "Yes",
+              "next": "resolved"
+            },
+            {
+              "label": "No, issue remains unresolvable",
+              "next": "escalate"
+            }
+          ]
+        },
+        "resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "text": "The issue is resolved after checking with the official PC software."
+        },
+        "escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "text": "The issue remains unresolvable; escalate to an engineer for further diagnosis."
+        }
+      }
+    }
+  ]
+}

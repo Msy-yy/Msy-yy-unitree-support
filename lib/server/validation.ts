@@ -184,6 +184,29 @@ export const schema = {
       (v) => !!v.text || !!v.image || !!v.action,
       "Enter a question or select an option.",
     ),
+  agentTurn: z.object({
+    text: z.string().trim().min(1).max(4000),
+    product: id.optional(),
+    activeSop: z
+      .object({
+        packId: id,
+        flowId: id,
+        currentNodeId: id,
+        currentNodeTitle: z.string().trim().min(1).max(300),
+        currentNodeBody: z.string().trim().max(6000).optional(),
+        trailSummary: z.string().trim().max(2000).optional(),
+      })
+      .optional(),
+    history: z
+      .array(
+        z.object({
+          role: z.enum(["user", "assistant"]),
+          text: z.string().trim().min(1).max(2000),
+        }),
+      )
+      .max(12)
+      .optional(),
+  }),
   guide: z.object({ id, product: id.optional() }),
   storeFigures: z.strictObject({
     images: z.array(z.string().max(3_650_000).refine(image)).min(1).max(40),

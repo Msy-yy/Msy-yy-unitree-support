@@ -91,6 +91,8 @@ test("team preview requires a current, read-only session for draft chat and imag
   const locked = await post("catalog");
   assert.equal(locked.status, 401);
   assert.equal(locked.body.team, true);
+  assert.equal(locked.body.degraded, undefined);
+  assert.equal(locked.body.products, undefined);
   denied(await post("guide", request));
   denied(await post("turn", question));
   denied(await media(id));

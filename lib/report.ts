@@ -1,6 +1,12 @@
 import type { Guide, Reply, Product } from "./types";
 
-export type ReportMessage = { text: string; picture?: string; reply?: Reply };
+export type ReportMessage = {
+  text: string;
+  picture?: string;
+  reply?: Reply;
+  widget?: { kind: string };
+  fromSupport?: boolean;
+};
 export const reportLabels = {
   product: "Product",
   serial: "Serial number",
@@ -14,6 +20,12 @@ export const reportLabels = {
   transcript: "Conversation and displayed steps",
 } as const;
 export type ReportFields = Record<keyof typeof reportLabels, string>;
+export type DiagnosticReportFields = Partial<
+  Pick<
+    ReportFields,
+    "problem" | "evidence" | "findings" | "references" | "serial"
+  >
+>;
 export type CaseReport = {
   fields: ReportFields;
   created: string;
@@ -46,27 +58,29 @@ export function createReport(
   products: Product[],
   product?: string,
   guide?: Guide,
+  diagnostic?: DiagnosticReportFields,
 ): CaseReport {
   const replies = session.flatMap((m) => (m.reply ? [m.reply] : []));
   const latest = replies.at(-1);
   const customer = session
-    .filter((m) => !m.reply)
+    .filter((m) => !m.reply && !m.widget && !m.fromSupport)
     .map((m) => m.text.trim())
     .filter(Boolean);
   const guides = replies.flatMap((r) => (r.guide ? [r.guide] : []));
   if (guide) guides.push(guide);
   const transcript = session
-    .map((m, i) => {
+    .flatMap((m, i) => {
       const r = m.reply;
+      if (m.widget && !r && !m.text.trim()) return [];
       const prior = session[i - 2]?.reply?.guide;
       const warning =
         prior?.id === r?.guide?.id && prior?.warning === r?.guide?.warning
           ? undefined
           : r?.guide?.warning;
-      return (
-        `${i + 1}. ${r ? "Unitree" : "Customer"}\n` +
-        (r ? lines([m.text, warning, ...shownSteps(r)]) : m.text)
-      );
+      return [
+        `${i + 1}. ${r || m.widget || m.fromSupport ? "Unitree" : "Customer"}\n` +
+          (r ? lines([m.text, warning, ...shownSteps(r)]) : m.text),
+      ];
     })
     .join("\n\n");
   const model = product || latest?.context.product;
@@ -100,13 +114,14 @@ export function createReport(
     created: new Date().toISOString(),
     fields: {
       product: products.find((p) => p.id === model)?.name || model || "",
-      serial: serial || "",
-      problem: customer[0] || "",
+      serial: serial || diagnostic?.serial || "",
+      problem: customer[0] || diagnostic?.problem || "",
       evidence: lines([
         marks.at(-1),
         ...reported.filter((t) => t !== customer[0]),
+        diagnostic?.evidence,
       ]),
-      findings: findings.join("\n"),
+      findings: lines([findings.join("\n"), diagnostic?.findings]),
       checks: lines(
         replies.map((r) => {
           const step = shownSteps(r);
@@ -117,13 +132,16 @@ export function createReport(
       ),
       status,
       next: lines([latest?.message, latest?.guide?.warning]),
-      references: lines(
-        guides.map((g) => `${g.title} · ${g.id} · v${g.version}`),
-      ),
+      references: lines([
+        ...guides.map((g) => `${g.title} · ${g.id} · v${g.version}`),
+        diagnostic?.references,
+      ]),
       transcript,
     },
     images: session.flatMap((m, i) =>
       !m.reply &&
+      !m.widget &&
+      !m.fromSupport &&
       m.picture &&
       /^data:image\/(?:jpeg|png);base64,/.test(m.picture)
         ? [{ turn: i + 1, src: m.picture }]

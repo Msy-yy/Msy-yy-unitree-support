@@ -1,0 +1,2088 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "product": "Unitree A2 / A2W",
+    "version": "2026-12",
+    "lang": "en",
+    "global_safety_notice": "Before any hardware repair, disconnect the battery to power off the unit. Never connect or disconnect any cable while the unit is powered on (no hot-plugging). After completing a replacement, the system must be calibrated upon its first power-up."
+  },
+  "context_fields": [
+    {
+      "id": "sn",
+      "label": "Robot SN",
+      "type": "text"
+    },
+    {
+      "id": "model",
+      "label": "Model",
+      "type": "select",
+      "options": [
+        "A2",
+        "A2W"
+      ]
+    }
+  ],
+  "lookups": {
+    "remote_controller_parts": [
+      {
+        "component": "L1 / L2 shoulder button",
+        "module": "Left Shoulder Button PCB and Button Caps"
+      },
+      {
+        "component": "Left joystick or charging port",
+        "module": "Left Joystick PCB"
+      },
+      {
+        "component": "Power indicator LED",
+        "module": "Power PCB"
+      },
+      {
+        "component": "Directional buttons / Select / F1 / PG / ST indicator LEDs",
+        "module": "Left Button PCB and Button Caps"
+      },
+      {
+        "component": "Poor signal",
+        "module": "Antenna (and Left Joystick PCB)"
+      },
+      {
+        "component": "R1 / R2 shoulder button",
+        "module": "Right Shoulder Button PCB and Button Caps"
+      },
+      {
+        "component": "Right joystick",
+        "module": "Right Joystick PCB"
+      },
+      {
+        "component": "XYAB / Start / F3 buttons / BT / DL indicator LEDs",
+        "module": "Right Button PCB and Button Caps"
+      }
+    ]
+  },
+  "flows": [
+    {
+      "id": "1-1-how-to-upload-device-logs",
+      "type": "subflow",
+      "category": "Common Procedures",
+      "title": "How to upload device logs",
+      "triggers": [
+        "upload device logs",
+        "retrieve logs",
+        "log acquisition"
+      ],
+      "entry": "upload_device_logs",
+      "nodes": {
+        "upload_device_logs": {
+          "type": "action",
+          "title": "Upload device logs",
+          "app_path": "Device > Upload device logs",
+          "body": "1. Click **Device**.\n2. Click **Upload device logs**.\n3. Click **Confirm**.\n4. Click **Retrieving logs** (cannot be skipped).\n5. Wait until **Log acquisition Successful** appears, which indicates the retrieval is complete.\n6. Click **Upload Logs**.\n7. Select the log package to upload, then click **Confirm** to upload.\n8. The upload is complete when **Upload successful** appears.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Device menu",
+              "url": "/sop-packs/a2/assets/image2.png"
+            },
+            {
+              "type": "image",
+              "label": "Upload device logs entry",
+              "url": "/sop-packs/a2/assets/image3.png"
+            },
+            {
+              "type": "image",
+              "label": "Confirm",
+              "url": "/sop-packs/a2/assets/image4.png"
+            },
+            {
+              "type": "image",
+              "label": "Retrieving logs",
+              "url": "/sop-packs/a2/assets/image5.png"
+            },
+            {
+              "type": "image",
+              "label": "Log acquisition successful",
+              "url": "/sop-packs/a2/assets/image6.png"
+            },
+            {
+              "type": "image",
+              "label": "Upload Logs",
+              "url": "/sop-packs/a2/assets/image7.png"
+            },
+            {
+              "type": "image",
+              "label": "Select log package",
+              "url": "/sop-packs/a2/assets/image8.png"
+            },
+            {
+              "type": "image",
+              "label": "Upload successful",
+              "url": "/sop-packs/a2/assets/image9.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Logs uploaded successfully",
+              "next": "logs_uploaded"
+            }
+          ]
+        },
+        "logs_uploaded": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Device logs uploaded."
+        }
+      }
+    },
+    {
+      "id": "1-2-how-to-upload-app-logs",
+      "type": "subflow",
+      "category": "Common Procedures",
+      "title": "How to upload app logs",
+      "triggers": [
+        "upload app logs",
+        "about app",
+        "app log"
+      ],
+      "entry": "upload_app_logs",
+      "nodes": {
+        "upload_app_logs": {
+          "type": "action",
+          "title": "Upload app logs",
+          "app_path": "My > About App > Upload Logs",
+          "body": "If you are repeatedly unable to connect to the robot, you can choose to upload the app logs.\n\n1. Tap **My** (accessible even when not connected to a robot).\n2. Tap **About App**.\n3. Click **Upload Logs**.\n4. Expand the drop-down menu.\n5. Select the date when the issue occurred.\n6. Click **OK** to upload.",
+          "media": [
+            {
+              "type": "image",
+              "label": "My tab",
+              "url": "/sop-packs/a2/assets/image10.png"
+            },
+            {
+              "type": "image",
+              "label": "About App",
+              "url": "/sop-packs/a2/assets/image11.png"
+            },
+            {
+              "type": "image",
+              "label": "Upload Logs",
+              "url": "/sop-packs/a2/assets/image12.png"
+            },
+            {
+              "type": "image",
+              "label": "Expand drop-down menu",
+              "url": "/sop-packs/a2/assets/image13.png"
+            },
+            {
+              "type": "image",
+              "label": "Select date",
+              "url": "/sop-packs/a2/assets/image14.png"
+            },
+            {
+              "type": "image",
+              "label": "OK to upload",
+              "url": "/sop-packs/a2/assets/image15.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Logs uploaded successfully",
+              "next": "logs_uploaded"
+            }
+          ]
+        },
+        "logs_uploaded": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "App logs uploaded."
+        }
+      }
+    },
+    {
+      "id": "1-4-remote-ota-preparation",
+      "type": "subflow",
+      "category": "Common Procedures",
+      "title": "Remote OTA preparation",
+      "triggers": [
+        "remote OTA",
+        "firmware upgrade",
+        "security configuration",
+        "OTA permission"
+      ],
+      "entry": "ota_prepare",
+      "nodes": {
+        "ota_prepare": {
+          "type": "action",
+          "title": "Prepare for remote OTA",
+          "app_path": "Device > Security Configuration",
+          "body": "During the after-sales support process, if it becomes necessary to assist with a device firmware upgrade via remote OTA updates, enable the relevant permissions in the client application beforehand.\n\n1. Connect to the robot via Wi-Fi.\n2. Click **Device** — **Security Configuration**, then enable the toggles for public network remote access and OTA permissions.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Connect to robot via Wi-Fi",
+              "url": "/sop-packs/a2/assets/image16.png"
+            },
+            {
+              "type": "image",
+              "label": "Security Configuration",
+              "url": "/sop-packs/a2/assets/image17.png"
+            },
+            {
+              "type": "image",
+              "label": "Enable remote access and OTA permissions",
+              "url": "/sop-packs/a2/assets/image18.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Permissions enabled",
+              "next": "ota_ready"
+            }
+          ]
+        },
+        "ota_ready": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Remote OTA permissions enabled."
+        }
+      }
+    },
+    {
+      "id": "2-1-network-connection-related-errors",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Network Connection-Related Errors",
+      "triggers": [
+        "Failed to Connect to Robot",
+        "AP mode fails at step 3",
+        "Failed to register with the cloud",
+        "WiFi setup step",
+        "network connection error"
+      ],
+      "entry": "q_setup_step",
+      "nodes": {
+        "q_setup_step": {
+          "type": "question",
+          "title": "Which setup step failed?",
+          "body": "Once the AP and Wi-Fi settings have been configured, the system returns to the main interface and attempts to establish a LAN connection with the robot. Select the step where the error message appears.",
+          "options": [
+            {
+              "label": "AP mode fails at step 3",
+              "next": "ap_mode_fail"
+            },
+            {
+              "label": "WiFi mode fails at step 1 (username/password)",
+              "next": "wifi_step1"
+            },
+            {
+              "label": "WiFi step 2: failed to register with the cloud",
+              "next": "wifi_step2"
+            },
+            {
+              "label": "WiFi step 3: failed to connect to the robot",
+              "next": "wifi_step3"
+            }
+          ]
+        },
+        "ap_mode_fail": {
+          "type": "action",
+          "title": "AP mode fails at step 3",
+          "body": "Reset the AP name to the format \"A2_12345\" and the password to \"88888888\", then attempt to reconnect.",
+          "media": [
+            {
+              "type": "image",
+              "label": "AP mode failure",
+              "url": "/sop-packs/a2/assets/image22.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Not resolved",
+              "next": "jump_app_logs"
+            }
+          ]
+        },
+        "jump_app_logs": {
+          "type": "jump",
+          "target_flow": "1-2-how-to-upload-app-logs",
+          "return_to": "out_escalate"
+        },
+        "wifi_step1": {
+          "type": "action",
+          "title": "WiFi mode fails at step 1",
+          "body": "1. Check your Wi-Fi username and password. If they contain special characters, changing them to \"88888888\" might resolve the issue.\n2. Ensure the Wi-Fi signal on your phone is at full strength.\n3. Verify that your router does not have a whitelist (allowed-list) mechanism in place. Access your router's admin interface to check for any blocked connection attempts.",
+          "media": [
+            {
+              "type": "image",
+              "label": "WiFi step 1 failure",
+              "url": "/sop-packs/a2/assets/image23.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Not resolved",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "wifi_step2": {
+          "type": "action",
+          "title": "WiFi step 2: failed to register with the cloud",
+          "body": "The router is unable to access our server. This is most likely due to a poor network connection, the router's inability to reach the external internet, or DNS pollution (certain organizations and entities may selectively block servers).",
+          "media": [
+            {
+              "type": "image",
+              "label": "Cloud registration failure",
+              "url": "/sop-packs/a2/assets/image24.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Not resolved",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "wifi_step3": {
+          "type": "action",
+          "title": "WiFi step 3: failed to connect to the robot",
+          "body": "1. Access your router's admin interface to check if the robot has been disconnected or blocked by the router.\n2. Verify that your phone is connected to the router.\n3. Some older router models do not support P2P connections within a local area network (LAN). Reconnect the robot and, when setting up the Wi-Fi connection, ensure that the \"Public Network Connection\" (or \"Internet Access\") service is enabled.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Failed to connect to robot",
+              "url": "/sop-packs/a2/assets/image21.png"
+            },
+            {
+              "type": "image",
+              "label": "Connect to robot steps",
+              "url": "/sop-packs/a2/assets/image25.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Older router / no LAN P2P — enable public network connection",
+              "next": "public_network"
+            }
+          ]
+        },
+        "public_network": {
+          "type": "action",
+          "title": "Enable public network connection",
+          "body": "1. Reconnect the robot.\n2. Select Wi-Fi mode and toggle on the public network connection switch.\n3. Select \"Confirm\".",
+          "media": [
+            {
+              "type": "image",
+              "label": "Step 1: reconnect the robot",
+              "url": "/sop-packs/a2/assets/image26.png"
+            },
+            {
+              "type": "image",
+              "label": "Step 2: toggle public network connection",
+              "url": "/sop-packs/a2/assets/image27.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Done",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Network connection issue resolved."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Issue persists after self-service troubleshooting. Upload app logs and submit the diagnostic report to technical support.",
+          "require_fields": [
+            "sn",
+            "logs_uploaded"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-10-emergency-stop-triggered",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Emergency stop triggered",
+      "triggers": [
+        "emergency stop triggered",
+        "zero torque",
+        "unresponsive robot",
+        "emergency stop button"
+      ],
+      "entry": "q_estop_source",
+      "nodes": {
+        "q_estop_source": {
+          "type": "question",
+          "title": "Which emergency stop was triggered?",
+          "body": "The robot is unresponsive; all motors have zero torque, and a voice announcement indicates that an emergency stop has been triggered. This happens when the emergency stop button on the remote control or an external emergency stop button has been pressed.",
+          "options": [
+            {
+              "label": "Remote control emergency stop button",
+              "next": "reset_remote"
+            },
+            {
+              "label": "External emergency stop button",
+              "next": "rotate_estop"
+            }
+          ]
+        },
+        "reset_remote": {
+          "type": "action",
+          "title": "Reset the remote control",
+          "body": "Reset the remote control (release the emergency stop button) and restart the machine.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Emergency stop triggered",
+              "url": "/sop-packs/a2/assets/image39.jpeg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Restarted",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "rotate_estop": {
+          "type": "action",
+          "title": "Rotate the emergency stop button",
+          "body": "Rotate the emergency stop button to disengage it, then restart the machine.",
+          "options": [
+            {
+              "label": "Restarted",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Emergency stop disengaged and the machine restarted."
+        }
+      }
+    },
+    {
+      "id": "2-2-the-robot-has-already-been-bound-to-another-account",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "The robot has already been bound to another account",
+      "triggers": [
+        "already been bound to another account",
+        "bind robot",
+        "linked to another account"
+      ],
+      "entry": "q_bound",
+      "nodes": {
+        "q_bound": {
+          "type": "question",
+          "title": "Can you reach the account holder?",
+          "body": "When attempting to bind the robot, the app indicates that it has already been bound to another account. A single unit can only be bound to one account at a time.",
+          "options": [
+            {
+              "label": "Yes — multiple users can share the same account",
+              "next": "same_account"
+            },
+            {
+              "label": "No — cannot reach the person who bound the robot",
+              "next": "out_unbind"
+            }
+          ]
+        },
+        "same_account": {
+          "type": "action",
+          "title": "Log in with the same account",
+          "app_path": "Log in to the same Unitree account",
+          "body": "If multiple users wish to develop using the same robot, they can simply log in to the same Unitree account via the mobile app on their respective phones.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Already bound to another account",
+              "url": "/sop-packs/a2/assets/image28.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Logged in successfully",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "out_unbind": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The robot is bound to another account. Contact technical support to have it unbound; ownership of the unit must be verified.",
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Robot bound to the shared account successfully."
+        }
+      }
+    },
+    {
+      "id": "2-3-insufficient-data",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Insufficient data",
+      "triggers": [
+        "insufficient data",
+        "low data balance",
+        "data service billing",
+        "Benben data"
+      ],
+      "entry": "check_balance",
+      "nodes": {
+        "check_balance": {
+          "type": "action",
+          "title": "Check the data balance",
+          "app_path": "Device > Data Service Billing",
+          "body": "When using the \"Benben\" chat feature or the voice assistant within the app, the user receives a notification indicating insufficient data. Check if the data balance is insufficient.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Insufficient data notification",
+              "url": "/sop-packs/a2/assets/image29.png"
+            },
+            {
+              "type": "image",
+              "label": "Data balance",
+              "url": "/sop-packs/a2/assets/image30.png"
+            },
+            {
+              "type": "image",
+              "label": "Data service billing",
+              "url": "/sop-packs/a2/assets/image31.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Balance is insufficient",
+              "next": "topup"
+            },
+            {
+              "label": "Balance is sufficient but notification persists",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "topup": {
+          "type": "action",
+          "title": "Top up data and submit a ticket",
+          "body": "1. Top up via the official payment link: https://shop.unitree.com/collections/accessories/products/fees-for-technical-services-product-premium-supplementary-postage-private-link\n2. Submit a support ticket through the official ticketing system: https://global-serviceconsole.unitree.com/#/login?redirect=/work-order\n3. Include the invoice for your data service purchase and the serial number (SN) of the device you wish to top up. After verification, the data account for your device will be credited.",
+          "options": [
+            {
+              "label": "Top-up and ticket submitted",
+              "next": "out_credited"
+            }
+          ]
+        },
+        "out_credited": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Data account will be credited after verification.",
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Data balance is sufficient but the low-balance notification persists. Submit a support ticket with the device SN.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-4-motor-connection-loss-error",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Motor connection loss error",
+      "triggers": [
+        "PCError: Motor connection timed out",
+        "Motor connection timed out",
+        "motor connection loss"
+      ],
+      "entry": "identify_motor",
+      "nodes": {
+        "identify_motor": {
+          "type": "action",
+          "title": "Identify the scope of the motor connection loss",
+          "app_path": "Body info",
+          "body": "An error message like \"PCError: Motor connection timed out\" appears in the app. This issue falls into three categories. Go to **Body info** to identify which specific motor is reporting an error.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Motor connection timed out error",
+              "url": "/sop-packs/a2/assets/image32.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Single motor (e.g., lower leg)",
+              "next": "jump_single"
+            },
+            {
+              "label": "Motor circuit/channel (entire leg)",
+              "next": "jump_leg"
+            },
+            {
+              "label": "Motors across the entire body",
+              "next": "jump_all"
+            }
+          ]
+        },
+        "jump_single": {
+          "type": "jump",
+          "target_flow": "3-1-1-loss-of-connection-to-lower-leg-motor"
+        },
+        "jump_leg": {
+          "type": "jump",
+          "target_flow": "3-1-2-loss-of-communication-with-the-entire-leg-motor-assembly"
+        },
+        "jump_all": {
+          "type": "jump",
+          "target_flow": "3-1-3-loss-of-communication-with-all-motors"
+        }
+      }
+    },
+    {
+      "id": "2-5-overheating-related-errors",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Overheating-related errors",
+      "triggers": [
+        "Chip overheating",
+        "motor overheating",
+        "motor status error",
+        "thermal pad"
+      ],
+      "entry": "check_temp",
+      "nodes": {
+        "check_temp": {
+          "type": "action",
+          "title": "Check motor temperatures",
+          "app_path": "Device information page",
+          "body": "The motor reports errors indicating chip overheating and an incorrect motor state. This could be caused by incorrect joint positioning or excessive load leading to overheating; alternatively, the thermal pad on the drive board chip may be misaligned.\n\nCheck the reported motor housing temperature and winding temperature on the device information page. If the reported motor temperature falls within the normal range, the issue may lie with the motor chip.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Chip overheating error",
+              "url": "/sop-packs/a2/assets/image33.png"
+            },
+            {
+              "type": "image",
+              "label": "Error flag - chip overheating",
+              "url": "/sop-packs/a2/assets/image34.png"
+            },
+            {
+              "type": "image",
+              "label": "Motor housing temperature",
+              "url": "/sop-packs/a2/assets/image35.png"
+            },
+            {
+              "type": "image",
+              "label": "Motor winding temperature",
+              "url": "/sop-packs/a2/assets/image36.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Reported temperature is within normal range (chip issue)",
+              "next": "out_replace_motor"
+            },
+            {
+              "label": "Temperature is abnormal / overheating",
+              "next": "calibrate"
+            }
+          ]
+        },
+        "calibrate": {
+          "type": "action",
+          "title": "Perform full-body joint calibration",
+          "body": "Perform a full-body joint calibration; this can resolve motor overheating caused by an incorrect posture of the robotic dog.",
+          "options": [
+            {
+              "label": "Overheating resolved",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Motors still overheat",
+              "next": "env_test"
+            }
+          ]
+        },
+        "env_test": {
+          "type": "action",
+          "title": "Test in a normal environment",
+          "body": "Evaluate the robot's operating environment and usage scenario. Test the robot by executing basic movements at normal room temperature, away from direct sunlight, and without any external load.",
+          "options": [
+            {
+              "label": "Overheating no longer occurs (functioning correctly)",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Overheating persists",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_replace_motor": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Reported motor temperature is normal but the chip overheating error persists; the motor chip is faulty. Replace the affected motor.",
+          "parts": [
+            "Motor"
+          ],
+          "post_actions": [
+            "Perform joint calibration on first startup after replacing the motor."
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Motor overheating resolved."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Motor overheating persists even under normal operating conditions. Contact after-sales for repair.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-6-power-related-error-messages",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Power-related error messages",
+      "triggers": [
+        "Battery data timed out",
+        "all motors lost connection",
+        "battery contact",
+        "battery malfunction"
+      ],
+      "entry": "check_battery_contact",
+      "nodes": {
+        "check_battery_contact": {
+          "type": "action",
+          "title": "Check the battery contact",
+          "body": "The app reports \"Battery data timed out\" and all motors in the unit have lost connection. This is possibly a poor battery contact or a battery malfunction. Power off and re-seat the battery to verify the contact.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "Power off before removing or re-seating the battery. Never hot-swap the battery."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "Battery data timed out",
+              "url": "/sop-packs/a2/assets/image37.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved after re-seating the battery",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Not resolved / battery malfunction suspected",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Poor battery contact corrected; power restored."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Battery data timeout persists. Contact official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2-9-motor-calibration-failed-248",
+      "type": "troubleshoot",
+      "category": "App Errors",
+      "title": "Motor calibration failed (248)",
+      "triggers": [
+        "Motor calibration failed",
+        "248",
+        "motor reset failure",
+        "calibration failure"
+      ],
+      "entry": "calib_248",
+      "nodes": {
+        "calib_248": {
+          "type": "action",
+          "title": "Motor calibration failed (248)",
+          "body": "An error message indicating motor calibration failure (248) appears during the calibration process. This is due to a motor reset failure, indicating an issue with the motor.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Motor calibration failed (248)",
+              "url": "/sop-packs/a2/assets/image38.jpeg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Contact technical support",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Motor calibration failure (248) is caused by a motor reset failure. Contact Unitree official technical support for assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-1-1-loss-of-connection-to-lower-leg-motor",
+      "type": "troubleshoot",
+      "category": "Hardware Repair > Legs",
+      "title": "Loss of connection to lower-leg motor",
+      "triggers": [
+        "single motor timeout",
+        "lower-leg motor connection loss",
+        "single motor connection loss"
+      ],
+      "entry": "identify_single",
+      "nodes": {
+        "identify_single": {
+          "type": "action",
+          "title": "Identify the affected motor",
+          "app_path": "Body info",
+          "body": "A single motor (e.g., in the lower leg) reports a connection loss or timeout. Open **Body info** to identify which specific motor is reporting the error.",
+          "options": [
+            {
+              "label": "Motor identified",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Single-motor connection loss. Contact Unitree official technical support for after-sales assistance and provide the affected motor ID and device SN.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-1-2-loss-of-communication-with-the-entire-leg-motor-assembly",
+      "type": "troubleshoot",
+      "category": "Hardware Repair > Legs",
+      "title": "Loss of communication with the entire-leg motor assembly",
+      "triggers": [
+        "entire leg motor connection loss",
+        "leg motor assembly communication loss",
+        "cannot stand up after power on"
+      ],
+      "entry": "q_torque",
+      "nodes": {
+        "q_torque": {
+          "type": "question",
+          "title": "Rotate the affected leg",
+          "body": "The robotic dog experiences a loss of connection to the motors in an entire leg, preventing it from standing up after being powered on. This is likely a power supply issue or a motor fault.\n\nWith the device powered on, manually rotate the leg experiencing communication errors. If no torque (resistance) is felt, the issue is likely a loose power cable or an abnormal power-interface output. If resistance (damping) is felt, the issue is a motor short circuit.",
+          "options": [
+            {
+              "label": "No torque (no resistance) felt",
+              "next": "check_cable"
+            },
+            {
+              "label": "Resistance (damping) felt",
+              "next": "out_short_circuit"
+            }
+          ]
+        },
+        "check_cable": {
+          "type": "action",
+          "title": "Check the power cable on the side interface",
+          "body": "Check whether the power cable connected to the side interface is secure. For example, if there is a communication error for the entire RL (right leg) assembly, check if the power cable on the side is loose.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "Power off the device before unplugging or plugging any power cable. Never hot-plug."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "Electrical interface diagram",
+              "url": "/sop-packs/a2/assets/image41.png"
+            },
+            {
+              "type": "image",
+              "label": "Motor communication diagram",
+              "url": "/sop-packs/a2/assets/image40.png"
+            },
+            {
+              "type": "image",
+              "label": "(2+2) power line interface",
+              "url": "/sop-packs/a2/assets/image42.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Cable was loose — re-secured it",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Cable is secure",
+              "next": "measure_voltage"
+            }
+          ]
+        },
+        "measure_voltage": {
+          "type": "measurement",
+          "title": "Measure the power interface output",
+          "body": "Use the supplied 2+2 power cable to connect to the RL port, then measure the voltage at the other end using a voltmeter. Power off before connecting the measurement cable.",
+          "unit": "V",
+          "record_as": "leg_power_voltage",
+          "branches": [
+            {
+              "op": "==",
+              "value": 0,
+              "label": "Reading is 0",
+              "next": "out_interface"
+            },
+            {
+              "op": ">",
+              "value": 0,
+              "label": "Voltage present",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_short_circuit": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "One of the motors may have a short circuit, triggering short-circuit protection for the entire leg. Contact official technical support.",
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "out_interface": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The interface board may be faulty (power interface outputs 0V). Contact technical support for after-sales assistance.",
+          "require_fields": [
+            "sn",
+            "leg_power_voltage"
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Power interface voltage is present but the entire leg still loses communication. Contact technical support for after-sales assistance.",
+          "require_fields": [
+            "sn",
+            "leg_power_voltage"
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Loose power cable re-secured; leg motor communication restored."
+        }
+      }
+    },
+    {
+      "id": "3-1-3-loss-of-communication-with-all-motors",
+      "type": "troubleshoot",
+      "category": "Hardware Repair > Legs",
+      "title": "Loss of communication with all motors",
+      "triggers": [
+        "all motors connection loss",
+        "fails to stand upright on startup",
+        "whole body motor loss"
+      ],
+      "entry": "reseat_battery",
+      "nodes": {
+        "reseat_battery": {
+          "type": "action",
+          "title": "Re-seat the battery",
+          "body": "The motors for all joints across the entire body show a loss of connection; the unit fails to stand upright properly upon startup. This could be a power issue.\n\nTry removing and reinserting the battery; check that it is installed correctly.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "Power off before removing the battery. Never hot-swap the battery."
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "label": "All motors connection loss",
+              "url": "/sop-packs/a2/assets/image43.jpeg"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved after re-seating",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Not resolved",
+              "next": "swap_battery"
+            }
+          ]
+        },
+        "swap_battery": {
+          "type": "action",
+          "title": "Try a spare battery",
+          "body": "If you have a spare battery, try swapping it in.",
+          "callouts": [
+            {
+              "level": "danger",
+              "text": "Power off before removing the battery. Never hot-swap the battery."
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved with the spare battery",
+              "next": "out_replace_battery"
+            },
+            {
+              "label": "No spare battery / still not resolved",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Battery was not seated correctly; motor communication restored."
+        },
+        "out_replace_battery": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Original battery is faulty; the unit works with a spare battery.",
+          "parts": [
+            "Battery"
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Whole-body motor connection loss persists (possible short circuit, power supply problem, or mainboard failure). Contact technical support.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "3-2-2-installation-of-docking-station-and-emergency-stop-button",
+      "type": "troubleshoot",
+      "category": "Hardware Repair > Main Unit",
+      "title": "Installation of Docking Station and Emergency Stop Button",
+      "triggers": [
+        "docking station installation",
+        "emergency stop button installation",
+        "expansion dock"
+      ],
+      "entry": "dock_install",
+      "nodes": {
+        "dock_install": {
+          "type": "action",
+          "title": "Install the docking station and emergency stop button",
+          "body": "Refer to the official installation instructions and video.\n\nInstallation Instructions: https://support.unitree.com/home/zh/A2_SDK_Development_Guide/docking_installation\n\nInstallation Video: https://marketing.unitree.com/robot/static/tutorial/a2/dock.mp4",
+          "media": [
+            {
+              "type": "image",
+              "label": "Expansion dock parameters",
+              "url": "/sop-packs/a2/assets/image44.png"
+            },
+            {
+              "type": "video",
+              "label": "Installation video",
+              "url": "https://marketing.unitree.com/robot/static/tutorial/a2/dock.mp4"
+            }
+          ],
+          "options": [
+            {
+              "label": "Installation complete",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Docking station and emergency stop button installed."
+        }
+      }
+    },
+    {
+      "id": "4-1-1-no-indicator-light-on-the-charging-pad",
+      "type": "troubleshoot",
+      "category": "Charging Pad",
+      "title": "No indicator light on the charging pad",
+      "triggers": [
+        "charging pad no indicator light",
+        "charging pad indicator light off"
+      ],
+      "entry": "check_adapter",
+      "nodes": {
+        "check_adapter": {
+          "type": "action",
+          "title": "Check the power adapter",
+          "body": "Issue observed with the charging pad indicator light. Check if the power adapter is connected correctly. If the adapter is functioning properly, the fuse inside the charging pad may be damaged.",
+          "options": [
+            {
+              "label": "Resolved after reconnecting the adapter",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Adapter is functioning properly but still no light",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Charging pad indicator light restored after correcting the power adapter connection."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The fuse inside the charging pad may be damaged. Contact your local distributor or official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-1-2-charging-pad-indicator-light-is-behaving-abnormally",
+      "type": "troubleshoot",
+      "category": "Charging Pad",
+      "title": "Charging pad indicator light is behaving abnormally",
+      "triggers": [
+        "charging pad indicator light abnormal",
+        "indicator light green red",
+        "indicator light solid green"
+      ],
+      "entry": "q_indicator",
+      "nodes": {
+        "q_indicator": {
+          "type": "question",
+          "title": "How does the indicator light behave?",
+          "body": "When the A2/A2W is placed on the charging pad, observe the charging pad indicator light.",
+          "options": [
+            {
+              "label": "Changes green → red, then back to green (~1 second)",
+              "next": "out_short"
+            },
+            {
+              "label": "Remains solid green",
+              "next": "measure_contacts"
+            }
+          ]
+        },
+        "out_short": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "The charging pad detects the device but the charging current is too low (less than 1A), indicating a short circuit within the A2/A2W. The mainboard needs to be replaced.",
+          "parts": [
+            "Mainboard"
+          ],
+          "post_actions": [
+            "Record the original SN & Bluetooth code (sticker inside the battery compartment) and keep the old mainboard sticker.",
+            "Confirm the machine type in the App before replacement."
+          ],
+          "require_fields": [
+            "sn"
+          ]
+        },
+        "measure_contacts": {
+          "type": "measurement",
+          "title": "Measure the voltage at the bottom metal contacts",
+          "body": "Measure the voltage at the metal contacts on the bottom of the A2/A2W. The voltage should typically match the battery voltage.",
+          "unit": "V",
+          "record_as": "bottom_contact_voltage",
+          "branches": [
+            {
+              "op": ">",
+              "value": 12,
+              "label": "Exceeds 12V",
+              "next": "out_replace_mb"
+            },
+            {
+              "op": "<=",
+              "value": 12,
+              "label": "At or below 12V",
+              "next": "verify_pad"
+            }
+          ]
+        },
+        "verify_pad": {
+          "type": "action",
+          "title": "Verify the charging board with another unit",
+          "body": "Damage to the TVS protection on an A2/A2W motherboard may cause the output fuse on the charging board to blow. Try using another A2/A2W unit to perform a charge, which will help verify whether the charging board is functioning correctly.",
+          "options": [
+            {
+              "label": "Another unit charges fine (device mainboard fault)",
+              "next": "out_replace_mb"
+            },
+            {
+              "label": "Another unit also fails (charging board fuse blown)",
+              "next": "out_replace_pad"
+            }
+          ]
+        },
+        "out_replace_mb": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "The TVS protection component on the device's mainboard is damaged; the mainboard must be replaced.",
+          "parts": [
+            "Mainboard"
+          ],
+          "post_actions": [
+            "Record the original SN & Bluetooth code (sticker inside the battery compartment) and keep the old mainboard sticker.",
+            "Confirm the machine type in the App before replacement."
+          ],
+          "require_fields": [
+            "sn",
+            "bottom_contact_voltage"
+          ]
+        },
+        "out_replace_pad": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "The output fuse on the charging pad is blown; the charging pad needs to be replaced.",
+          "parts": [
+            "Charging Pad"
+          ],
+          "require_fields": [
+            "sn",
+            "bottom_contact_voltage"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-2-1-abnormal-battery-usage",
+      "type": "troubleshoot",
+      "category": "Battery",
+      "title": "Abnormal battery usage",
+      "triggers": [
+        "battery red light",
+        "battery transport mode",
+        "protection indicator",
+        "battery red light flashes"
+      ],
+      "entry": "q_when",
+      "nodes": {
+        "q_when": {
+          "type": "question",
+          "title": "When does the red light appear?",
+          "body": "Observe when the red light on the battery appears.",
+          "options": [
+            {
+              "label": "Right after first power-on of a new device",
+              "next": "activate_transport"
+            },
+            {
+              "label": "Red light flashes during normal use",
+              "next": "protection_indicator"
+            }
+          ]
+        },
+        "activate_transport": {
+          "type": "action",
+          "title": "Activate the battery (transport mode)",
+          "body": "When used for the first time, the battery is in **transport mode**. You must fully charge it once to activate it. Even if the battery appears fully charged upon arrival, it still needs to be charged for about one minute to complete the activation process.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Battery transport mode indicator",
+              "url": "/sop-packs/a2/assets/image45.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Red light cleared after charging ~1 minute",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "protection_indicator": {
+          "type": "action",
+          "title": "Check the battery user manual (Protection Indicator)",
+          "body": "For details regarding a flashing red light during use, refer to the **Protection Indicator** section in the battery user manual.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Protection indicator light",
+              "url": "/sop-packs/a2/assets/image46.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Need further assistance",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Battery activated after the first full charge (transport mode). The red light has cleared."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Battery protection indicator triggered during use. Contact official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-2-2-battery-hot-swap-anomaly",
+      "type": "troubleshoot",
+      "category": "Battery",
+      "title": "Battery hot-swap anomaly",
+      "triggers": [
+        "battery hot swap",
+        "battery 2 red light flashing",
+        "second battery red light"
+      ],
+      "entry": "hot_swap_symptom",
+      "nodes": {
+        "hot_swap_symptom": {
+          "type": "action",
+          "title": "Confirm the hot-swap symptom",
+          "body": "When both batteries are powered on simultaneously, the unit starts up normally. However, if battery 1 is powered on first followed by battery 2, a flashing red light appears on battery 2. This indicates damage to the internal communication cables.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Malfunction indicator light",
+              "url": "/sop-packs/a2/assets/image47.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Contact technical support",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Damage to internal communication cables suspected. Contact official technical support for after-sales service.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-3-docking-station-issue",
+      "type": "troubleshoot",
+      "category": "Docking Station",
+      "title": "Docking station issue",
+      "triggers": [
+        "can ping PC1 but cannot ping docking station",
+        "docking station not reachable",
+        "docking station IP"
+      ],
+      "entry": "check_display",
+      "nodes": {
+        "check_display": {
+          "type": "action",
+          "title": "Check the docking station system via a display",
+          "body": "The docking station's IP address may have been changed, or its system may be malfunctioning. Connect the docking station to a display using an HDMI cable via the Type-C port (port #7) to check whether the system is functioning correctly.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Docking station ports",
+              "url": "/sop-packs/a2/assets/image48.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Display shows normally (system OK)",
+              "next": "reconfigure_ip"
+            },
+            {
+              "label": "No image / system malfunctioning",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "reconfigure_ip": {
+          "type": "action",
+          "title": "Verify and reconfigure the docking station IP address",
+          "body": "Verify the network IP settings and reconfigure the docking station's IP address.",
+          "options": [
+            {
+              "label": "Docking station reachable after fixing IP",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Docking station IP address reconfigured; the docking station is reachable again."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The docking station system is malfunctioning and fails to display an image. Contact official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-4-1-camera-angle-anomaly",
+      "type": "troubleshoot",
+      "category": "Sensor Anomaly",
+      "title": "Camera Angle Anomaly",
+      "triggers": [
+        "camera angle anomaly",
+        "camera feed tilted",
+        "unusual camera angle"
+      ],
+      "entry": "camera_angle",
+      "nodes": {
+        "camera_angle": {
+          "type": "action",
+          "title": "Camera feed appears tilted",
+          "body": "When viewing the camera feed via the app, the image appears tilted or at an unusual angle.",
+          "callouts": [
+            {
+              "level": "warning",
+              "text": "This issue affected an early batch of A2 camera boards; the components have been replaced in subsequent shipments."
+            }
+          ],
+          "options": [
+            {
+              "label": "Contact technical support",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Camera angle anomaly caused by an early-batch A2 camera board. Contact official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-4-2radar-data-anomalies",
+      "type": "troubleshoot",
+      "category": "Sensor Anomaly",
+      "title": "Radar Data Anomalies",
+      "triggers": [
+        "radar data noise",
+        "radar trailing ghosting",
+        "radar ghosting",
+        "radar data anomaly"
+      ],
+      "entry": "update_radar_firmware",
+      "nodes": {
+        "update_radar_firmware": {
+          "type": "action",
+          "title": "Update the radar firmware",
+          "body": "The trailing/ghosting and distortion are caused by the interaction between the radar's internal algorithms and the protective frame mounted on the quadruped robot. Update the radar firmware following the Documentation Center guide; the new firmware includes algorithmic optimizations designed to mitigate noise introduced by the protective frame.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Radar firmware update",
+              "url": "/sop-packs/a2/assets/image49.png"
+            },
+            {
+              "label": "Radar firmware update guide",
+              "url": "https://support.unitree.com/home/zh/A2_SDK_Development_Guide/lidar_service_interface"
+            }
+          ],
+          "options": [
+            {
+              "label": "Radar data normalized after update",
+              "next": "out_resolved"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Radar firmware updated; noise and trailing/ghosting caused by the protective frame are mitigated."
+        }
+      }
+    },
+    {
+      "id": "4-4-3-lost-from-radar",
+      "type": "troubleshoot",
+      "category": "Sensor Anomaly",
+      "title": "Lost from radar",
+      "triggers": [
+        "cannot obtain radar point cloud",
+        "cannot ping radar",
+        "radar 192.168.124.20",
+        "lost from radar"
+      ],
+      "entry": "check_cable",
+      "nodes": {
+        "check_cable": {
+          "type": "action",
+          "title": "Check the radar connection cables and switch",
+          "body": "This may be due to incorrect wiring or a radar malfunction. The A2/A2W unit contains two internal switches: **Switch 1** (for the 123 subnet) and **Switch 2** (for the 124 subnet). Connecting to Switch 1 will prevent communication with the radar; ensure you are connected to Switch 2. For details on the system architecture, refer to the documentation center.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Internal hardware architecture diagram",
+              "url": "/sop-packs/a2/assets/image50.png"
+            },
+            {
+              "label": "System architecture guide",
+              "url": "https://support.unitree.com/home/zh/A2_SDK_Development_Guide/about_a2"
+            }
+          ],
+          "options": [
+            {
+              "label": "Radar reachable after connecting to Switch 2",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Connected to Switch 2 but still no radar data",
+              "next": "check_ip"
+            }
+          ]
+        },
+        "check_ip": {
+          "type": "action",
+          "title": "Check whether the radar IP was reset",
+          "body": "Under abnormal circumstances, the radar IP will be reset (generally to 192.168.1.201). Capture packets through Wireshark or view it through the JT128 radar official host computer software. If the IP has been reset, use the host computer software to modify it back to 192.168.124.20/21.",
+          "media": [
+            {
+              "label": "Radar service interface guide",
+              "url": "https://support.unitree.com/home/zh/A2_SDK_Development_Guide/lidar_service_interface"
+            }
+          ],
+          "options": [
+            {
+              "label": "IP was reset and restored to 192.168.124.20/21",
+              "next": "out_resolved"
+            },
+            {
+              "label": "IP is correct but radar still unreachable",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Radar communication restored after correcting the connection or restoring the radar IP."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The radar is faulty. Contact official technical support for after-sales service.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-5-1-abnormal-fall",
+      "type": "troubleshoot",
+      "category": "Motion Control",
+      "title": "Abnormal fall",
+      "triggers": [
+        "device falls over unexpectedly",
+        "abnormal fall",
+        "falls with no app error"
+      ],
+      "entry": "check_router",
+      "nodes": {
+        "check_router": {
+          "type": "action",
+          "title": "Check for a router in the 123 subnet",
+          "body": "Check whether a router is connected within the 123 subnet. A router can disrupt the topology of the internal switch and interfere with internal processes, leading to issues such as loss of connection to motors or abnormal motion control behavior. Connecting a router within the 123 subnet is not recommended.",
+          "options": [
+            {
+              "label": "A router was connected in the 123 subnet — removed it",
+              "next": "out_resolved"
+            },
+            {
+              "label": "No router in the 123 subnet / falls persist",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Router removed from the 123 subnet; the abnormal fall behavior is resolved."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Abnormal fall persists with no router in the 123 subnet. Contact official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-6-1-the-remote-control-won-t-charge",
+      "type": "troubleshoot",
+      "category": "Remote Control",
+      "title": "The remote control won't charge",
+      "triggers": [
+        "remote control won't charge",
+        "remote not charging",
+        "R1 remote charge",
+        "R3 remote charge"
+      ],
+      "entry": "q_remote",
+      "nodes": {
+        "q_remote": {
+          "type": "question",
+          "title": "Which remote control do you have?",
+          "body": "Identify the remote control model before applying the reset procedure.",
+          "options": [
+            {
+              "label": "R1 remote control",
+              "next": "r1_reset"
+            },
+            {
+              "label": "R3 remote control",
+              "next": "r3_reset"
+            }
+          ]
+        },
+        "r1_reset": {
+          "type": "action",
+          "title": "Reset the R1 remote control",
+          "body": "Use a pin or similar object to press the reset hole on the back of the remote, then charge the remote using a slow-charging method (power ≤ 10W).",
+          "media": [
+            {
+              "type": "image",
+              "label": "R1 remote reset hole",
+              "url": "/sop-packs/a2/assets/image51.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Charging works now",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Still won't charge",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "r3_reset": {
+          "type": "action",
+          "title": "Reset the R3 remote control",
+          "body": "Long-press the power button for 15 seconds to reset the remote. Afterward, charge the remote using a slow charger (power output ≤ 10W).",
+          "options": [
+            {
+              "label": "Charging works now",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Still won't charge",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Remote control reset and now charges normally via slow charging."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Remote control still won't charge after reset. Contact official support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-6-2-loss-of-remote-controller-control",
+      "type": "troubleshoot",
+      "category": "Remote Control",
+      "title": "Loss of remote controller control",
+      "triggers": [
+        "robot moves continuously in one direction",
+        "remote controller no effect",
+        "remote controller status abnormal",
+        "loss of remote controller control"
+      ],
+      "entry": "q_symptom",
+      "nodes": {
+        "q_symptom": {
+          "type": "question",
+          "title": "What is the remote controller symptom?",
+          "body": "Select the symptom that best matches the abnormal remote controller operation.",
+          "options": [
+            {
+              "label": "Robot continuously moves in one direction",
+              "next": "check_status"
+            },
+            {
+              "label": "Remote has no effect at all (no buttons work)",
+              "next": "status_reflect"
+            }
+          ]
+        },
+        "check_status": {
+          "type": "action",
+          "title": "Check the button and joystick status",
+          "app_path": "Device > Peripheral Configuration > Remote Controller Status",
+          "body": "Check the button and joystick status in the App. If the remote controller status is abnormal, you can perform remote controller calibration.",
+          "media": [
+            {
+              "type": "image",
+              "label": "Remote controller status screen",
+              "url": "/sop-packs/a2/assets/image52.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Status is abnormal",
+              "next": "calibrate"
+            },
+            {
+              "label": "Status looks normal",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "calibrate": {
+          "type": "action",
+          "title": "Calibrate the remote controller",
+          "body": "1. Hold the remote controller without touching the joysticks.\n2. Press and release the F1 and F3 buttons simultaneously. The remote will emit continuous beeping (once per second), indicating it has entered calibration mode.\n3. Move both joysticks to their maximum positions and rotate them in full circles several times until the beeping stops.\n4. Press the F3 button once to apply the calibration and complete the procedure.",
+          "options": [
+            {
+              "label": "Calibration completed and control restored",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Still abnormal after calibration",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "status_reflect": {
+          "type": "action",
+          "title": "Check whether the remote status is reported correctly",
+          "body": "Check the status of the remote controller to see if it is correctly reflected in the App. The status page should accurately display the current state of the controller's buttons and joysticks.",
+          "options": [
+            {
+              "label": "Status is not reported correctly",
+              "next": "out_escalate"
+            },
+            {
+              "label": "Status is reported correctly",
+              "next": "check_binding"
+            }
+          ]
+        },
+        "check_binding": {
+          "type": "action",
+          "title": "Check and update the remote controller binding",
+          "app_path": "Device > Peripheral Configuration > Remote Controller Binding",
+          "body": "Check whether the bound remote controller ID matches the ID of the remote controller you are using (note the ID is case-sensitive). If they do not match, update the binding. For the new version of the equipment, after entering the remote controller ID in the App, press and hold the SELECT button to enter pairing mode; with good signal, automatic pairing usually completes within 3 seconds. If pairing fails, the remote will emit three beeps at the end of the pairing process.",
+          "options": [
+            {
+              "label": "IDs matched / binding updated and control restored",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Pairing failed (three beeps)",
+              "next": "pairing_troubleshoot"
+            },
+            {
+              "label": "Remote works and IDs match, but robot still can't be controlled",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "pairing_troubleshoot": {
+          "type": "action",
+          "title": "Troubleshoot pairing failure",
+          "body": "Check whether the remote controller ID was entered correctly and whether the device is the new version. If you have an older version of the R3 remote controller, use the dedicated upgrade software provided by Unitree to perform a one-click firmware upgrade.",
+          "options": [
+            {
+              "label": "Fixed after checking ID / firmware upgrade",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Still failing",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Remote controller control restored."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "Remote controller issue not resolved after self-service checks. Contact official customer support for assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-6-3-remote-controller-joystick-broken-physically-damaged",
+      "type": "troubleshoot",
+      "category": "Remote Control",
+      "title": "Remote controller joystick broken / physically damaged",
+      "triggers": [
+        "remote controller button malfunction",
+        "joystick fails to return",
+        "indicator light malfunction",
+        "joystick physically damaged"
+      ],
+      "entry": "disassemble",
+      "nodes": {
+        "disassemble": {
+          "type": "action",
+          "title": "Prepare to replace the damaged module",
+          "body": "The module containing the damaged component needs to be replaced. Refer to the disassembly instructions in the document before replacing any module. Use the exploded views below to identify the correct replaceable module.",
+          "media": [
+            {
+              "label": "Remote controller disassembly instructions",
+              "url": "https://drive.google.com/file/d/1wec4qVAJOQbOiJyxaJwkG85wcy4_Mja0/view?usp=drive_link"
+            },
+            {
+              "type": "image",
+              "label": "Remote controller exploded view - left half",
+              "url": "/sop-packs/a2/assets/image53.png"
+            },
+            {
+              "type": "image",
+              "label": "Remote controller exploded view - right half",
+              "url": "/sop-packs/a2/assets/image54.png"
+            }
+          ],
+          "options": [
+            {
+              "label": "Identify the damaged component",
+              "next": "q_component"
+            }
+          ]
+        },
+        "q_component": {
+          "type": "question",
+          "title": "Which component is damaged?",
+          "body": "Select the damaged component to determine which module should be replaced.",
+          "options": [
+            {
+              "label": "L1 or L2 shoulder button",
+              "next": "out_left_shoulder"
+            },
+            {
+              "label": "Left joystick or charging port",
+              "next": "out_left_joystick"
+            },
+            {
+              "label": "Power indicator LED",
+              "next": "out_power_pcb"
+            },
+            {
+              "label": "Directional buttons, Select, F1, or PG/ST indicator LEDs",
+              "next": "out_left_buttons"
+            },
+            {
+              "label": "Poor signal (antenna)",
+              "next": "out_antenna"
+            },
+            {
+              "label": "R1 or R2 shoulder button",
+              "next": "out_right_shoulder"
+            },
+            {
+              "label": "Right joystick",
+              "next": "out_right_joystick"
+            },
+            {
+              "label": "XYAB, Start, F3 buttons, or BT/DL indicator LEDs",
+              "next": "out_right_buttons"
+            }
+          ]
+        },
+        "out_left_shoulder": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Left Shoulder Button PCB and Button Caps.",
+          "parts": [
+            "Left Shoulder Button PCB and Button Caps"
+          ]
+        },
+        "out_left_joystick": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Left Joystick PCB (covers left joystick or charging port damage).",
+          "parts": [
+            "Left Joystick PCB"
+          ]
+        },
+        "out_power_pcb": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Power PCB (covers power indicator LED damage).",
+          "parts": [
+            "Power PCB"
+          ]
+        },
+        "out_left_buttons": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Left Button PCB and Button Caps (covers directional buttons, Select, F1, or PG/ST indicator LEDs).",
+          "parts": [
+            "Left Button PCB and Button Caps"
+          ]
+        },
+        "out_antenna": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Poor signal: replace both the Antenna and the Left Joystick PCB.",
+          "parts": [
+            "Antenna",
+            "Left Joystick PCB"
+          ]
+        },
+        "out_right_shoulder": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Right Shoulder Button PCB and Button Caps.",
+          "parts": [
+            "Right Shoulder Button PCB and Button Caps"
+          ]
+        },
+        "out_right_joystick": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Right Joystick PCB.",
+          "parts": [
+            "Right Joystick PCB"
+          ]
+        },
+        "out_right_buttons": {
+          "type": "outcome",
+          "status": "replace_part",
+          "summary": "Replace the Right Button PCB and Button Caps (covers XYAB, Start, F3 buttons, or BT/DL indicator LEDs).",
+          "parts": [
+            "Right Button PCB and Button Caps"
+          ]
+        }
+      }
+    },
+    {
+      "id": "4-7-emergency-stop-button-malfunction",
+      "type": "troubleshoot",
+      "category": "Safety",
+      "title": "Emergency stop button malfunction",
+      "triggers": [
+        "emergency stop button not responding",
+        "no response when emergency stop pressed"
+      ],
+      "entry": "reinstall_estop",
+      "nodes": {
+        "reinstall_estop": {
+          "type": "action",
+          "title": "Reinstall the emergency stop button",
+          "body": "Refer to the video to reinstall the emergency stop button and check whether the connecting cable is damaged.",
+          "media": [
+            {
+              "label": "Emergency stop button reinstallation video",
+              "url": "https://marketing.unitree.com/robot/static/tutorial/a2/dock.mp4"
+            }
+          ],
+          "options": [
+            {
+              "label": "Resolved after reinstalling",
+              "next": "out_resolved"
+            },
+            {
+              "label": "Still not responding (cable may be damaged)",
+              "next": "out_escalate"
+            }
+          ]
+        },
+        "out_resolved": {
+          "type": "outcome",
+          "status": "resolved",
+          "summary": "Emergency stop button reinstalled and responding normally."
+        },
+        "out_escalate": {
+          "type": "outcome",
+          "status": "escalate",
+          "summary": "The connecting cable may be damaged, or the button still does not respond after reinstallation. Contact official technical support for after-sales assistance.",
+          "require_fields": [
+            "sn"
+          ]
+        }
+      }
+    }
+  ]
+}
